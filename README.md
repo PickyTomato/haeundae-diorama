@@ -1,5 +1,7 @@
 # haeundae-diorama
 
+**▶ 디오라마 바로 보기: https://pickytomato.github.io/haeundae-diorama/**
+
 부산 해운대구(약 7.0 × 5.7 km)를 실제 지도와 지형 고도로 만든 3D 디오라마 웹페이지입니다.
 
 ## 기능
