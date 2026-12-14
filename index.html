@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>해운대 디오라마</title>
+<meta name="description" content="부산 해운대구 7 × 5.7 km를 실제 지도와 지형으로 만든 3D 디오라마. 명소 25곳과 투어 코스, 계절과 시각에 따라 바뀌는 햇빛과 야경.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://pickytomato.github.io/haeundae-diorama/">
+<meta property="og:title" content="해운대 디오라마">
+<meta property="og:description" content="부산 해운대구를 실제 지도와 지형으로 만든 3D 모형. 명소 25곳, 투어 코스, 계절과 시각에 따라 바뀌는 햇빛과 야경.">
+<meta property="og:image" content="https://pickytomato.github.io/haeundae-diorama/cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="해 질 녘 빛을 받은 해운대 3D 디오라마 전경">
+<meta property="og:locale" content="ko_KR">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="claude:search" content="부산 해운대구 일대를 실제 지도 데이터와 지형 고도로 만든 3D 디오라마. 나무 받침 위의 모형 도시를 돌려 보고, 해운대해수욕장·동백섬·엘시티·청사포 같은 바닷가 명소, 구남로·해운대시장·아쿠아리움 같은 도심 명소, 영화의전당·요트경기장·APEC나루공원 같은 센텀·수영만 명소, 대천공원·장산까지 25곳을 누르면 카메라가 가까이 날아가 설명을 보여 줍니다. 투어 코스를 고르면 지도 위에 경로가 그려지고 카메라가 명소를 차례로 돌며 안내합니다. 해변열차와 스카이캡슐이 움직이고 해변에는 파라솔이 줄지어 있습니다. 미니어처 도시 모형, 입체 관광 지도와 비슷합니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -53,6 +64,7 @@ h1{font:400 clamp(34px,5vw,52px)/1.05 "Do Hyeon","Noto Sans KR",sans-serif;margi
 .pin[aria-current=true].tour i{width:28px;height:28px;font-size:13px}
 .pin span{background:#fffffff0;color:#0b2434;border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700;box-shadow:0 2px 8px #0003}
 .pin.nolab span{display:none}
+.pin.mini i{width:10px;height:10px;border-width:2px;opacity:.85}
 .pin[aria-current=true] i{width:22px;height:22px}
 .pin[aria-current=true] span{display:block;background:var(--acc);color:#fff}
 .stn{position:absolute;left:0;top:0;visibility:hidden;pointer-events:auto;display:flex;align-items:center;gap:4px;border:0;background:none;padding:4px;white-space:nowrap}
@@ -111,8 +123,30 @@ h1{font:400 clamp(34px,5vw,52px)/1.05 "Do Hyeon","Noto Sans KR",sans-serif;margi
 #season button{min-height:40px;min-width:48px;border:0;border-radius:10px;background:none;font-size:15px}
 #season button[aria-pressed=true]{background:var(--sea);color:#fff;font-weight:700}
 #season .sep{width:1px;margin:6px 2px;background:var(--line)}
-#season #night{display:flex;align-items:center;gap:5px;padding:0 12px}
-#season #night[aria-pressed=true]{background:#1b2a4a;color:#ffd77a}
+#clock{position:fixed;right:282px;top:72px;display:flex;align-items:center;gap:8px;padding:4px 12px 4px 4px;background:var(--panel);border-radius:14px;box-shadow:0 4px 16px #0002}
+#tplay{min-height:40px;min-width:40px;border:0;border-radius:10px;background:none;font-size:15px}
+#tplay[aria-pressed=true]{background:var(--sea);color:#fff}
+#ttext{font-weight:700;font-variant-numeric:tabular-nums;width:3em;text-align:center}
+#trange{-webkit-appearance:none;appearance:none;width:180px;height:28px;margin:0;background:none;cursor:pointer}
+#trange::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--trk,var(--line))}
+#trange::-moz-range-track{height:8px;border-radius:4px;background:var(--trk,var(--line))}
+#trange::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-6px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 1px 4px #0005}
+#trange::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid var(--acc);box-shadow:0 1px 4px #0005}
+#trange:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:6px}
+#tools{align-items:flex-end}
+#grip,#season #tclock,#listbtn{display:none}
+/* desktop: the landmark list folds into a button at the top right and the map takes the freed width */
+@media (min-width:761px){
+ #listbtn{display:flex;align-items:center;gap:6px;position:fixed;right:30px;top:26px;z-index:2;min-height:34px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:14px;color:var(--mute)}
+ #listbtn:hover{color:var(--ink)}
+ body.lc #list{display:none}
+ body.lc #listbtn{right:16px;top:16px;min-height:44px;width:128px;justify-content:center;font-size:15px;font-weight:700;color:var(--ink);box-shadow:0 4px 16px #0002}
+ body.lc #season,body.lc #clock{right:152px}
+ body.lc #tools{right:16px}
+}
+#compass svg{display:block;width:28px;height:28px;margin:auto}
+#scale{display:flex;flex-direction:column;align-items:flex-end;gap:1px;font-size:12.5px;font-weight:700;color:var(--ink);text-shadow:0 0 3px var(--panel),0 0 3px var(--panel)}
+#scale i{display:block;height:7px;border:2px solid var(--ink);border-top:0;box-shadow:0 1px 0 var(--panel)}
 #load div{background:var(--panel);padding:14px 20px;border-radius:14px;box-shadow:0 10px 40px #0003;font-size:15px}
 @media (max-width:760px){
  #hd{left:12px;top:10px}#hd p{display:none}
@@ -123,8 +157,29 @@ h1{font:400 clamp(34px,5vw,52px)/1.05 "Do Hyeon","Noto Sans KR",sans-serif;margi
  #courses{max-height:58%}#courses>p,.crs small{display:none}.crs b{font-size:19px}
  #card h3{font-size:26px}#card p{font-size:15px}
  #tools{right:10px;top:10px;bottom:auto}
- #credit{left:12px;right:64px;top:102px;bottom:auto}
+ #credit{left:12px;right:64px;top:152px;bottom:auto}
  #season{right:auto;left:12px;top:52px}#season button{min-height:38px;min-width:38px;padding:0 7px;font-size:14px}
+ /* top: the time slider folds into a clock button in the season row; credit sits right under that row */
+ #clock{right:auto;left:12px;top:102px;padding:2px 10px 2px 2px;gap:6px;display:none}#clock.open{display:flex}#tplay{min-height:38px;min-width:38px}#trange{width:150px}
+ #clock.open~#credit{top:150px}
+ #credit{top:102px;right:auto;font-size:11.5px;padding:1px 8px;border-radius:8px;background:color-mix(in srgb,var(--panel) 80%,transparent);opacity:1}
+ #season #tclock{display:flex;align-items:center;gap:3px;font-variant-numeric:tabular-nums}
+ #season #tclock[aria-expanded=true]{background:var(--sea);color:#fff}
+ /* bottom sheet: folded to the title, one line and the buttons; the grip or the text opens it */
+ #grip{display:block;position:absolute;left:50%;top:0;transform:translateX(-50%);width:88px;height:24px;border:0;background:none;padding:0;touch-action:none}
+ #grip::before{content:"";display:block;width:40px;height:5px;border-radius:3px;background:var(--mute);opacity:.5;margin:8px auto 0}
+ #card{padding-top:22px}
+ #card:not(.open) :is(#photo,#ce,#facts,#info,#tnext){display:none!important}
+ #card:not(.open) #ct{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:10px;cursor:pointer}
+ #card:not(.open) h3{cursor:pointer}
+ #card:not(.open) #tbar{margin-bottom:6px;padding-bottom:6px}
+ #card.open{max-height:calc(100% - 160px);overflow-y:auto}
+ #nav{flex-wrap:nowrap;gap:6px}
+ #nav button{padding:0 10px}
+ #nav #next{flex:1}
+ #nav #prev,#nav #home{font-size:0;width:44px;flex:none}
+ #nav #prev::before{content:"◀";font-size:14px}
+ #nav #home::before{content:"⌂";font-size:21px}
  .pin span{display:none}.stn span{display:none}.stn[aria-current=true] span{display:block}
 }
 @media (max-width:760px){#photo{aspect-ratio:16/4.2;margin:-2px -4px 8px}#photo figcaption{padding:10px 8px 3px;font-size:10.5px}}
@@ -133,7 +188,7 @@ h1{font:400 clamp(34px,5vw,52px)/1.05 "Do Hyeon","Noto Sans KR",sans-serif;margi
 </style>
 </head>
 <body>
-<canvas id="c" tabindex="0" aria-label="해운대 3D 디오라마. 끌어서 돌리고, 휠이나 두 손가락으로 확대합니다."></canvas>
+<canvas id="c" tabindex="0" aria-label="해운대 3D 디오라마. 끌어서 돌리고, 휠이나 두 손가락으로 확대합니다. 두 번 누르면 그 지점으로 다가갑니다."></canvas>
 <svg id="metroL" aria-hidden="true"><path class="mc"/><path class="m2"/><path class="mDt"/><path class="mDs"/></svg>
 <svg id="route" aria-hidden="true" hidden><path class="cas"/><path class="done"/><path class="todo"/></svg>
 <div id="pins"></div>
@@ -142,7 +197,9 @@ h1{font:400 clamp(34px,5vw,52px)/1.05 "Do Hyeon","Noto Sans KR",sans-serif;margi
   <p>부산 해운대구 7.0 × 5.7 km를 실제 지도와 지형 고도로 빚은 모형입니다. 명소를 누르거나 투어 코스를 골라 보세요.</p>
 </header>
 <nav id="list" aria-label="명소"></nav>
+<button id="listbtn" type="button" aria-controls="list" aria-expanded="true">접기 ›</button>
 <section id="card" aria-live="polite">
+  <button id="grip" type="button" aria-expanded="false" aria-controls="card" aria-label="설명 펼치기"></button>
   <div id="tbar" hidden>
     <div class="th"><span id="tname"></span><span id="tstep"></span></div>
     <div class="prog" aria-hidden="true"><i id="tprog"></i></div>
@@ -151,7 +208,7 @@ h1{font:400 clamp(34px,5vw,52px)/1.05 "Do Hyeon","Noto Sans KR",sans-serif;margi
   <figure id="photo" hidden><img id="phimg" alt="" decoding="async"><figcaption id="phcap"></figcaption></figure>
   <h3 id="cn">해운대 한눈에 보기</h3>
   <div class="en" id="ce">Haeundae, Busan</div>
-  <p id="ct">바다 쪽 청사포에서 내륙의 센텀시티와 장산까지, 해안선과 4,600여 동의 건물을 실제 위치에 놓았습니다. 가까이 확대하면 OpenStreetMap에 등록된 실제 상호 간판과 아파트 동 번호가 보입니다. 위쪽 계절 버튼으로 풍경을 바꿀 수 있습니다.</p>
+  <p id="ct">바다 쪽 청사포에서 내륙의 센텀시티와 장산까지, 해안선과 4,600여 동의 건물을 실제 위치에 놓았습니다. 가까이 확대하면 OpenStreetMap에 등록된 실제 상호 간판과 아파트 동 번호가 보입니다. 위쪽 계절 버튼과 시각 막대로 풍경과 해의 위치를 바꿀 수 있습니다.</p>
   <ul id="facts"><li>명소 25곳</li><li>투어 코스 9개</li><li>높이 1.5배 과장</li></ul>
   <div id="info"></div>
   <div id="nav">
@@ -171,9 +228,16 @@ h1{font:400 clamp(34px,5vw,52px)/1.05 "Do Hyeon","Noto Sans KR",sans-serif;margi
   <div id="nav2" style="display:flex;gap:8px"><button id="crclose" type="button" style="min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 14px;font-size:15px">닫기</button></div>
 </section>
 <div id="season" role="group" aria-label="계절 풍경"></div>
+<div id="clock" role="group" aria-label="시각">
+  <button id="tplay" type="button" aria-pressed="false" aria-label="하루 흐름 재생" title="하루 흐름 재생 (T)">▶</button>
+  <output id="ttext" for="trange">15:00</output>
+  <input id="trange" type="range" min="0" max="1439" step="1" value="900" aria-label="시각, 24시간">
+</div>
 <div id="tools">
+  <button id="compass" type="button" aria-label="북쪽이 위로 오게 돌리기" title="북쪽 정렬"><svg viewBox="0 0 34 34" aria-hidden="true"><g id="needle" style="transform-origin:17px 17px"><path d="M17 4 12 17h10Z" fill="#e5483a"/><path d="M17 30 12 17h10Z" fill="currentColor" opacity=".55"/></g></svg></button>
   <button id="zin" type="button" aria-label="확대">+</button>
   <button id="zout" type="button" aria-label="축소">−</button>
+  <div id="scale" aria-hidden="true"><span id="sclab">500 m</span><i id="scbar"></i></div>
 </div>
 <p id="credit">지도 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 고도 Terrain Tiles</p>
 <div id="load"><div id="lt">지도를 불러오는 중…</div></div>
@@ -404,8 +468,11 @@ const movers = [];
 const lights = [];
 let refineView = () => {}, lod = null, seasonHook = () => {};
 // shadows follow the view: a tight shadow box around the close-up area keeps shadow edges sharp
+// SUND: the light direction the shadow map was last drawn with; the time of day moves it (see applyTheme)
 const SUND = new THREE.Vector3(3000, 4600, 2300).normalize();
+let shArgs = [];
 function setShadow(cx, cy, Rr) {
+  shArgs = [cx, cy, Rr];
   const far = cx == null, Sx = far ? 4700 : Math.min(4700, Math.max(320, Rr * 1.35));
   const tx = far ? 0 : cx, tz = far ? 0 : -cy, ty = far ? 0 : hAt(cx, cy) * VE;
   sun.target.position.set(tx, ty, tz); sun.target.updateMatrixWorld();
@@ -1761,22 +1828,75 @@ function placeMovers(dt) {
   }
 }
 
-/* ---------- theme ---------- */
-const isDark = () => { const n = document.documentElement.dataset.night; if (n) return n === 'on'; const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
-function applyTheme() {
-  const nb = $('night'); if (nb) nb.setAttribute('aria-pressed', isDark());
-  const dk = isDark();
-  hemi.intensity = dk ? 0.2 : 0.55; hemi.color.set(dk ? 0x6d8fbf : 0xe4f2ff); hemi.groundColor.set(dk ? 0x1d2430 : 0x9a8a74);
-  sun.intensity = dk ? 0.22 : 0.62; sun.color.set(dk ? 0x9fb7ff : 0xfff1dc);
-  if (mats.ground) mats.ground.emissiveIntensity = dk ? 0.55 : 0;
-  for (const m of mats.fac || []) m.emissiveIntensity = dk ? 0.9 : 0;
-  for (const m of mats.signLit || []) m.emissiveIntensity = dk ? 0.85 : 0;
-  if (mats.cross) mats.cross.emissiveIntensity = dk ? 1.2 : 0;
-  for (const k of ['glass', 'lamp', 'ledRoof', 'cone']) if (mats[k]) mats[k].emissiveIntensity = dk ? (k === 'lamp' ? 1 : 0.7) : 0;
-  if (mats.water) { mats.water.color.set(dk ? 0x0b3d66 : 0x1c86c2); mats.water.opacity = dk ? 0.55 : 0.38; }
+/* ---------- time of day ---------- */
+// Sun position over Haeundae on a representative day of each season. Minutes are Korea time (UTC+9).
+const SEASON_DAY = {spring: 98, summer: 182, autumn: 290, winter: 15};
+const LAT = 35.163 * Math.PI / 180, LON = 129.16;
+function sunAt(min, s) {
+  const {sin, cos} = Math, g = 2 * Math.PI * (SEASON_DAY[s] - 1) / 365;
+  const dec = 0.006918 - 0.399912 * cos(g) + 0.070257 * sin(g) - 0.006758 * cos(2 * g) + 0.000907 * sin(2 * g) - 0.002697 * cos(3 * g) + 0.00148 * sin(3 * g);
+  const eq = 229.18 * (0.000075 + 0.001868 * cos(g) - 0.032077 * sin(g) - 0.014615 * cos(2 * g) - 0.040849 * sin(2 * g));
+  const ha = ((min + eq + 4 * (LON - 135)) / 4 - 180) * Math.PI / 180;
+  const alt = Math.asin(sin(LAT) * sin(dec) + cos(LAT) * cos(dec) * cos(ha));
+  const az = Math.atan2(sin(ha), cos(ha) * sin(LAT) - Math.tan(dec) * cos(LAT)) + Math.PI; // from north, clockwise
+  return {alt: alt * 180 / Math.PI, az};
 }
-new MutationObserver(applyTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'data-night']});
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+// minute of sunrise or sunset (upper edge of the sun on the horizon)
+function sunEvent(s, set) {
+  let lo = set ? 720 : 0, hi = set ? 1440 : 720;
+  for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if ((sunAt(m, s).alt > -0.83) === set) lo = m; else hi = m; }
+  return (lo + hi) / 2;
+}
+const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
+const hhmm = m => { m = Math.round(m) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
+const TC = h => new THREE.Color(h);
+const K = {sunN: TC(0x9fb7ff), sunD: TC(0xfff1dc), sunG: TC(0xffa95e), hemN: TC(0x6d8fbf), hemD: TC(0xe4f2ff), hemG: TC(0xffd3b0), gndN: TC(0x1d2430), gndD: TC(0x9a8a74), wN: TC(0x0b3d66), wD: TC(0x1c86c2)};
+const SKY = {n: [TC(0x051726), TC(0x0b2d48)], d: [TC(0x7fcdee), TC(0xe6f6fb)], g: [TC(0x8aa6cf), TC(0xf6b27c)]};
+const MOON = new THREE.Vector3(3000, 4600, 2300).normalize(), SUN_T = MOON.clone(), _sk = [TC(0), TC(0)];
+let tmin = 900, tPlay = false, darkUI = null, shadowAt = 0;
+function applyTheme() {
+  const {alt, az} = sunAt(tmin, season);
+  const day = smooth(-4, 8, alt), gold = (1 - smooth(3, 18, alt)) * smooth(-5, 1, alt), lit = 1 - smooth(-3, 6, alt);
+  sun.color.copy(K.sunN).lerp(K.sunD, day).lerp(K.sunG, gold * 0.75); sun.intensity = 0.22 + 0.4 * day;
+  hemi.color.copy(K.hemN).lerp(K.hemD, day).lerp(K.hemG, gold * 0.45); hemi.groundColor.copy(K.gndN).lerp(K.gndD, day); hemi.intensity = 0.2 + 0.35 * day;
+  // city lights fade in around sunset
+  if (mats.ground) mats.ground.emissiveIntensity = 0.55 * lit;
+  for (const m of mats.fac || []) m.emissiveIntensity = 0.9 * lit;
+  for (const m of mats.signLit || []) m.emissiveIntensity = 0.85 * lit;
+  if (mats.cross) mats.cross.emissiveIntensity = 1.2 * lit;
+  for (const k of ['glass', 'lamp', 'ledRoof', 'cone']) if (mats[k]) mats[k].emissiveIntensity = (k === 'lamp' ? 1 : 0.7) * lit;
+  if (mats.water) { mats.water.color.copy(K.wN).lerp(K.wD, day); mats.water.opacity = 0.55 - 0.17 * day; }
+  for (let i = 0; i < 2; i++) _sk[i].copy(SKY.n[i]).lerp(SKY.d[i], day).lerp(SKY.g[i], gold * 0.8);
+  document.body.style.background = `linear-gradient(180deg,#${_sk[0].getHexString()},#${_sk[1].getHexString()} 75%)`;
+  const dk = lit > 0.5;
+  if (dk !== darkUI) { darkUI = dk; document.documentElement.dataset.night = dk ? 'on' : 'off'; }
+  // shadows follow the sun by day (kept above 12° so they stay readable) and a fixed moonlight by night
+  if (alt > -2) { const e = Math.max(alt, 12) * Math.PI / 180; SUN_T.set(Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e)); }
+  else SUN_T.copy(MOON);
+  const tt = hhmm(tmin); $('ttext').textContent = tt;
+  const tc = $('tclockt'); if (tc) tc.textContent = tt;
+  const tr = $('trange'); tr.value = Math.round(tmin) % 1440; tr.setAttribute('aria-valuetext', tt);
+}
+// redraw the shadow map when the light has turned, at most ~5 times a second while the time runs
+function syncShadow(now, force) {
+  if (!force && (SUND.angleTo(SUN_T) < 0.003 || now - shadowAt < 200)) return;
+  SUND.copy(SUN_T); shadowAt = now; setShadow(...shArgs);
+}
+// the slider track shows night, dawn and dusk for the chosen season
+function paintTrack() {
+  const r = sunEvent(season, false), s = sunEvent(season, true), p = m => (m / 14.4).toFixed(1) + '%';
+  $('trange').style.setProperty('--trk', `linear-gradient(90deg,#1b2a4a ${p(r - 40)},#f6b27c ${p(r + 10)},#8fd3f0 ${p(r + 80)},#8fd3f0 ${p(s - 80)},#f6b27c ${p(s - 10)},#1b2a4a ${p(s + 40)})`);
+  $('trange').title = `해돋이 ${hhmm(r)} · 해넘이 ${hhmm(s)}`;
+}
+function setTime(m, keepPlay) {
+  tmin = ((m % 1440) + 1440) % 1440;
+  if (!keepPlay && tPlay) togglePlay();
+  applyTheme();
+}
+function togglePlay() { tPlay = !tPlay; if (!tPlay) saveScene(); $('tplay').setAttribute('aria-pressed', tPlay); $('tplay').textContent = tPlay ? '❚❚' : '▶'; $('tplay').setAttribute('aria-label', tPlay ? '하루 흐름 멈춤' : '하루 흐름 재생'); }
+$('tplay').addEventListener('click', togglePlay);
+$('trange').addEventListener('input', e => { setTime(+e.target.value); saveScene(); });
+{ const t = document.documentElement.dataset.theme; if (t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches) tmin = 1230; }
 
 /* ---------- camera ---------- */
 let anim = null, cur = -1;
@@ -1819,24 +1939,43 @@ const linkBtns = bk => bk.map(([t, u]) => `<a href="${esc(u)}" target="_blank" r
 /* ---------- seasons ---------- */
 const SEAS = [['spring', '봄'], ['summer', '여름'], ['autumn', '가을'], ['winter', '겨울']];
 let season = (m => m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter')(new Date().getMonth() + 1);
-$('season').innerHTML = SEAS.map(([k, n]) => `<button type="button" data-s="${k}" aria-pressed="false">${n}</button>`).join('') + '<span class="sep" aria-hidden="true"></span><button type="button" id="night" aria-pressed="false"><span aria-hidden="true">☾</span>야경</button><button type="button" id="metro" aria-pressed="true">지하철</button>';
-// night view: the button overrides the page's light/dark mode; tours switch to night for evening stops
-let userNight = null;
-const nightAttr = on => { if (on == null) delete document.documentElement.dataset.night; else document.documentElement.dataset.night = on ? 'on' : 'off'; };
-$('night').addEventListener('click', () => { userNight = !isDark(); nightAttr(userNight); });
-const SUNSET = {spring: 18.5, summer: 19.5, autumn: 18, winter: 17.5};
-function tourNight(c, id) {
+/* scene link: #beach?t=1830&s=winter. The place part works as before; t (HHMM, Korea time) and s (season)
+   join the address once the visitor changes the time or season, so a shared link opens the same scene. */
+const hashPath = () => location.hash.slice(1).split('?')[0];
+function sceneFromHash() {
+  const q = new URLSearchParams(location.hash.split('?')[1] || ''), r = {};
+  if (SEASON_DAY[q.get('s')]) r.s = q.get('s');
+  const t = /^(\d{1,2})(\d{2})$/.exec(q.get('t') || '');
+  if (t && +t[1] < 24 && +t[2] < 60) r.t = +t[1] * 60 + +t[2];
+  return r;
+}
+let linkScene = false, urlTimer = 0;
+const sceneQs = () => linkScene ? `?t=${hhmm(tmin).replace(':', '')}&s=${season}` : '';
+const setPlace = id => { location.hash = id + sceneQs(); };
+function saveScene() {
+  linkScene = true; clearTimeout(urlTimer);
+  urlTimer = setTimeout(() => history.replaceState(null, '', '#' + hashPath() + sceneQs()), 400);
+}
+{ const q = sceneFromHash(); if (q.s) season = q.s; if (q.t != null) tmin = q.t; linkScene = q.s != null || q.t != null; }
+$('season').innerHTML = SEAS.map(([k, n]) => `<button type="button" data-s="${k}" aria-pressed="false">${n}</button>`).join('') + '<span class="sep" aria-hidden="true"></span><button type="button" id="metro" aria-pressed="true">지하철</button><button type="button" id="tclock" aria-expanded="false" aria-controls="clock" aria-label="시각 조절 열기"><span aria-hidden="true">🕒</span><span id="tclockt"></span></button>';
+// phones: the time slider opens from the clock button in the season row
+const setClockOpen = o => { $('clock').classList.toggle('open', o); $('tclock').setAttribute('aria-expanded', o); $('tclock').setAttribute('aria-label', o ? '시각 조절 닫기' : '시각 조절 열기'); };
+$('tclock').addEventListener('click', () => setClockOpen(!$('clock').classList.contains('open')));
+// tours set the clock to each stop's time in the day plan; evening stops go to just after sunset
+function tourTime(c, id) {
   const pr = c.plan.find(p => p[1] === id); if (!pr || c.v[0] === 'no') return;
   const m = /^(\d+):(\d+)/.exec(pr[0]);
-  if (pr[0] === '저녁') nightAttr(true);
-  else if (m) nightAttr(+m[1] + m[2] / 60 >= SUNSET[c.se || season]);
+  if (pr[0] === '저녁') setTime(sunEvent(season, true) + 50);
+  else if (m) setTime(+m[1] * 60 + +m[2]);
 }
 function setSeason(s) {
   season = s;
   $('season').querySelectorAll('button[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
   seasonHook(s);
+  paintTrack(); applyTheme();
 }
-$('season').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) setSeason(b.dataset.s); });
+paintTrack(); applyTheme();
+$('season').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) { setSeason(b.dataset.s); saveScene(); } });
 
 /* ---------- tours ---------- */
 // plan rows: [time, landmark id or null, what to do]; v: [ok|no, verdict]
@@ -1998,15 +2137,16 @@ function startTour(k) {
   const c = COURSES[k];
   closeCourses();
   setRoute(c);
-  tour = {c, k: -1, t: 0, dw: 9000, paused: false, done: false};
+  tour = {c, k: -1, t: 0, dw: 9000, paused: false, done: false, min0: tmin};
   $('tbar').hidden = false; $('tourbtn').hidden = true;
   $('tname').textContent = c.n;
   go(c.i[0]);
 }
 function endTour() {
   if (!tour) return;
+  const m0 = tour.min0;
   tour = null; controls.autoRotate = false;
-  nightAttr(userNight);
+  setTime(m0);
   $('tbar').hidden = true; $('tourbtn').hidden = false;
   setRoute(null);
   updateOffset();
@@ -2064,6 +2204,9 @@ const stEls = MET.st.map((s, k) => {
   pins.appendChild(b); return b;
 });
 const st3 = MET.st.map(() => new THREE.Vector3());
+const stIn = MET.st.map(s => s[2] > XMIN && s[2] < XMAX && s[3] > YMIN && s[3] < YMAX); // stations off the board stay hidden
+// sights that keep their name when the whole board is in view: one or two per area
+const MAJOR = new Set(['beach', 'dongbaek', 'lct', 'marine-city', 'cheongsapo', 'blueline', 'cinema', 'bexco', 'daecheon', 'jangsan']);
 let metroOn = true, curSt = -1;
 function nearestSt(x, y) { let best = null, bd = 1e9; MET.st.forEach(s => { const d = Math.hypot(s[2] - x, s[3] - y); if (d < bd) { bd = d; best = s; } }); return [best, bd]; }
 function showStation(k, instant) {
@@ -2089,22 +2232,39 @@ function showStation(k, instant) {
   updateOffset();
   fly(viewFor({id: 'stn', x: s[2], y: s[3], az: 25, el: 42, d: 620}), instant);
 }
-pins.addEventListener('click', e => { const b = e.target.closest('button[data-st]'); if (b) { closeCourses(); const id = 'stn-' + b.dataset.st; if (location.hash.slice(1) !== id) location.hash = id; else showStation(+b.dataset.st); } });
+pins.addEventListener('click', e => { const b = e.target.closest('button[data-st]'); if (b) { closeCourses(); const id = 'stn-' + b.dataset.st; if (hashPath() !== id) setPlace(id); else showStation(+b.dataset.st); } });
 $('info').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b) go(+b.dataset.go); });
 $('metro').addEventListener('click', () => { metroOn = !metroOn; $('metro').setAttribute('aria-pressed', metroOn); $('metroL').toggleAttribute('hidden', !metroOn); });
 // subway lines drawn as a map overlay with a constant on-screen width: dashed where the track runs underground
 let MLP = [];
 const railH = (x, y) => { let hh = 0; for (const r of D.rails) if (r.k === 'rail') for (let i = 0; i < r.p.length; i += 2) if ((r.p[i] - x) ** 2 + (r.p[i + 1] - y) ** 2 < 1600) hh = Math.max(hh, r.h); return hh; };
 const mPath = [...$('metroL').children], MV = new THREE.Vector3();
+// cut a segment to the board's edges (Liang–Barsky on x and the map's y = -z); null when it lies outside
+const MA = new THREE.Vector3(), MB = new THREE.Vector3();
+function clipSeg(a, b) {
+  let t0 = 0, t1 = 1;
+  const dx = b.x - a.x, dy = -(b.z - a.z), ay = -a.z;
+  for (const [p, q] of [[-dx, a.x - XMIN], [dx, XMAX - a.x], [-dy, ay - YMIN], [dy, YMAX - ay]]) {
+    if (p === 0) { if (q < 0) return null; continue; }
+    const r = q / p;
+    if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
+  }
+  MA.lerpVectors(a, b, t0); MB.lerpVectors(a, b, t1);
+  return [t0, t1];
+}
 function drawMetro(w, h) {
   if (!metroOn) return;
   const d = {'2': '', Dt: '', Ds: ''};
+  const pt = v => { MV.copy(v).project(camera); return MV.z > 1 || Math.abs(MV.x) > 3 || Math.abs(MV.y) > 3 ? null : ((MV.x + 1) / 2 * w).toFixed(1) + ' ' + ((1 - MV.y) / 2 * h).toFixed(1); };
   for (const ln of MLP) {
     let pen = false, s = '';
-    for (const v of ln.P) {
-      MV.copy(v).project(camera);
-      if (MV.z > 1 || Math.abs(MV.x) > 3 || Math.abs(MV.y) > 3) { pen = false; continue; }
-      s += (pen ? 'L' : 'M') + ((MV.x + 1) / 2 * w).toFixed(1) + ' ' + ((1 - MV.y) / 2 * h).toFixed(1); pen = true;
+    for (let i = 1; i < ln.P.length; i++) {
+      const c = clipSeg(ln.P[i - 1], ln.P[i]);
+      if (!c) { pen = false; continue; }
+      const pa = pt(MA), pb = pt(MB);
+      if (!pa || !pb) { pen = false; continue; }
+      if (!pen || c[0] > 0) s += 'M' + pa;
+      s += 'L' + pb; pen = c[1] === 1;
     }
     d[ln.c] += s;
   }
@@ -2113,18 +2273,18 @@ function drawMetro(w, h) {
 
 function updateOffset() {
   const w = innerWidth, h = innerHeight, lr = list.getBoundingClientRect(), cr = ($('courses').hidden ? $('card') : $('courses')).getBoundingClientRect();
-  cov = w > 760 ? {r: w - lr.left, b: Math.round(Math.min(h - cr.top, h * 0.4) * 0.6)} : {r: 0, b: Math.min(Math.max(0, h - cr.top), h * 0.5)};
+  cov = w > 760 ? {r: document.body.classList.contains('lc') ? 0 : w - lr.left, b: Math.round(Math.min(h - cr.top, h * 0.4) * 0.6)} : {r: 0, b: Math.min(Math.max(0, h - cr.top), h * 0.5)};
   camera.setViewOffset(w + cov.r, h + cov.b, cov.r, cov.b, w, h);
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
 }
 const PH = {"beach": ["photos/beach.jpg", "StephNurnberg", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/", "https://commons.wikimedia.org/wiki/File:Haeundae_Beach_in_Busan.jpg", "해운대해수욕장 백사장과 파라솔"], "dongbaek": ["photos/dongbaek.jpg", "Mobius6", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Nurimaru_APEC_House_20200522_002.jpg", "동백섬 해안과 누리마루 APEC하우스"], "bay101": ["photos/bay101.jpg", "Lin Xiangru", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:The_Bay_101_sign_and_illuminated_sailboat_in_Busan.jpg", "더베이101 간판과 마린시티 야경"], "marine-city": ["photos/marine-city.jpg", "Brit in Seoul", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Marine_City,_Busan.jpg", "수영만 건너편 마린시티와 광안대교"], "lct": ["photos/lct.jpg", "A Fun Couple", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/", "https://commons.wikimedia.org/wiki/File:Haeundae_Beach_and_Haeundae_LCT_The_Sharp.jpg", "해운대 백사장에서 본 엘시티"], "blueline": ["photos/blueline.jpg", "VN.NguyenDucDuy", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Sky_Capsule_train_at_Haeundae_Blueline_Park,_Busan.jpg", "미포 해안을 달리는 스카이캡슐"], "dalmaji": ["photos/dalmaji.jpg", "StephNurnberg", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/", "https://commons.wikimedia.org/wiki/File:View_of_Dalmaji_Hill.jpg", "달맞이 언덕에서 본 해운대 해안"], "cheongsapo": ["photos/cheongsapo.jpg", "Andrewssi2", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/", "https://commons.wikimedia.org/wiki/File:Cheongsapo.jpg", "청사포 항구와 빨간 등대"], "aquarium": ["photos/aquarium.jpg", "Ryan Bodenstein", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/", "https://commons.wikimedia.org/wiki/File:Sea_Life_Busan_Aquarium_05.jpg", "씨라이프 부산아쿠아리움 수조"], "gunam": ["photos/gunam.jpg", "Pranay chakraborty 2004", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", "https://commons.wikimedia.org/wiki/File:Crowds_at_the_crosswalk_on_Gunam-ro_Culture_Square,_Haeundae,_at_twilight.jpg", "저녁 무렵 구남로 문화광장 횡단보도"], "market": ["photos/market.jpg", "HappyMidnight", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/", "https://commons.wikimedia.org/wiki/File:Haeundae_market_(%ED%95%B4%EC%9A%B4%EB%8C%80%EC%8B%9C%EC%9E%A5).JPG", "해운대전통시장 골목"], "onsen": ["photos/onsen.jpg", "Abasaa", "Public domain", "", "https://commons.wikimedia.org/wiki/File:Haeundae_Spa_Center.JPG", "해운대 온천센터 건물"], "haeridan": ["photos/haeridan.jpg", "T21235t", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Duplit-haeridangil-cafe.jpg", "해리단길 골목의 카페"], "bexco": ["photos/bexco.jpg", "Michiel1972", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/", "https://commons.wikimedia.org/wiki/File:Busan_BEXCO.jpg", "벡스코 전시장"], "shinsegae": ["photos/shinsegae.jpg", "Modamoda", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/", "https://commons.wikimedia.org/wiki/File:Shinsegye_Dept_store_Centum_city.JPG", "신세계 센텀시티 입구"], "cinema": ["photos/cinema.jpg", "399scout", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Busan_Cinema_Center.jpg", "영화의전당 빅루프 야경"]};
-const OV = {n: '해운대 한눈에 보기', e: 'Haeundae, Busan', t: '바다 쪽 청사포에서 내륙의 센텀시티와 장산까지, 해안선과 4,600여 동의 건물을 실제 위치에 놓았습니다. 가까이 확대하면 OpenStreetMap에 등록된 실제 상호 간판과 아파트 동 번호가 보입니다. 위쪽 계절 버튼으로 풍경을 바꾸고, 투어 코스에서 하루 일정과 예약 링크를 볼 수 있습니다.', f: ['명소 25곳', '투어 코스 9개', '높이 1.5배 과장']};
+const OV = {n: '해운대 한눈에 보기', e: 'Haeundae, Busan', t: '바다 쪽 청사포에서 내륙의 센텀시티와 장산까지, 해안선과 4,600여 동의 건물을 실제 위치에 놓았습니다. 가까이 확대하면 OpenStreetMap에 등록된 실제 상호 간판과 아파트 동 번호가 보입니다. 위쪽 계절 버튼과 시각 막대로 풍경과 해의 위치를 바꾸고, 투어 코스에서 하루 일정과 예약 링크를 볼 수 있습니다.', f: ['명소 25곳', '투어 코스 9개', '높이 1.5배 과장']};
 function show(i, instant) {
   cur = i; curSt = -1; stEls.forEach(e => e.setAttribute('aria-current', false));
   const tk = tour ? tour.c.i.indexOf(i) : -1;
   if (tour && tk < 0) endTour();
-  else if (tour) { tour.k = tk; tour.t = 0; tour.dw = dwell(L[i]); tour.done = false; tourNight(tour.c, L[i].id); }
+  else if (tour) { tour.k = tk; tour.t = 0; tour.dw = dwell(L[i]); tour.done = false; tourTime(tour.c, L[i].id); }
   const l = i < 0 ? OV : L[i];
   pinEls.forEach((p, k) => p.setAttribute('aria-current', k === i));
   listEls.forEach((b, k) => b.setAttribute('aria-current', k === i));
@@ -2147,8 +2307,16 @@ function show(i, instant) {
   const lb = listEls[i]; list.scrollTo({left: lb.offsetLeft - 12, top: lb.offsetTop - 60, behavior: reduce ? 'auto' : 'smooth'});
   fly(viewFor(L[i]), instant, tour ? 2600 : 0);
 }
-const go = i => { const id = i < 0 ? '' : L[i].id; if (location.hash.slice(1) !== id) location.hash = id; else show(i); };
-const fromHash = instant => { const hs = location.hash.slice(1); if (/^stn-\d+$/.test(hs) && MET.st[+hs.slice(4)]) { showStation(+hs.slice(4), instant); return; } const i = L.findIndex(l => l.id === location.hash.slice(1)); show(i, instant); };
+const go = i => { const id = i < 0 ? '' : L[i].id; if (hashPath() !== id) setPlace(id); else show(i); };
+const fromHash = instant => {
+  const q = sceneFromHash();
+  if (q.s && q.s !== season) setSeason(q.s);
+  if (q.t != null && Math.abs(q.t - tmin) > 0.5) setTime(q.t);
+  if (q.s || q.t != null) linkScene = true;
+  const hs = hashPath();
+  if (/^stn-\d+$/.test(hs) && MET.st[+hs.slice(4)]) { showStation(+hs.slice(4), instant); return; }
+  show(L.findIndex(l => l.id === hs), instant);
+};
 addEventListener('hashchange', () => fromHash(false));
 list.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) { closeCourses(); go(+b.dataset.i); } });
 pins.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) { closeCourses(); go(+b.dataset.i); } });
@@ -2159,12 +2327,123 @@ $('home').addEventListener('click', () => go(-1));
 const zoom = f => { anim = null; pauseTour(); const t = controls.target, off = camera.position.clone().sub(t); const d = Math.min(controls.maxDistance, Math.max(controls.minDistance, off.length() * f)); camera.position.copy(t).add(off.setLength(d)); controls.update(); };
 $('zin').addEventListener('click', () => zoom(0.7));
 $('zout').addEventListener('click', () => zoom(1.4));
+
+// double-click or double-tap on the map: fly halfway in toward that spot
+const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _rp = new THREE.Vector3();
+function groundHit(cx, cy) {
+  const r = canvas.getBoundingClientRect();
+  _ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1);
+  _ray.setFromCamera(_ndc, camera);
+  const o = _ray.ray.origin, d = _ray.ray.direction;
+  const inside = p => p.x > XMIN && p.x < XMAX && -p.z > YMIN && -p.z < YMAX;
+  const below = p => p.y <= Math.max(0, hAt(p.x, -p.z)) * VE;
+  // march along the ray over the height field, then bisect the last step
+  let t0 = 0;
+  for (let t = 0; t < 40000; t += 4 + t * 0.006) {
+    _rp.copy(d).multiplyScalar(t).add(o);
+    if (inside(_rp) && below(_rp)) {
+      let a = t0, b = t;
+      for (let k = 0; k < 12; k++) { const m = (a + b) / 2; _rp.copy(d).multiplyScalar(m).add(o); if (below(_rp)) b = m; else a = m; }
+      return _rp.copy(d).multiplyScalar(b).add(o).clone();
+    }
+    t0 = t;
+  }
+  return null;
+}
+function flyToPoint(cx, cy) {
+  const p = groundHit(cx, cy); if (!p) return;
+  pauseTour(); northAnim = null;
+  const off = camera.position.clone().sub(controls.target), d0 = off.length();
+  const d = Math.max(Math.min(d0, 160), d0 * 0.5);
+  fly({tgt: p, cam: p.clone().add(off.setLength(d))}, false, 1100);
+}
+let tapDown = null, tap0 = null;
+canvas.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button !== 0) { tapDown = tap0 = null; return; }
+  tapDown = {x: e.clientX, y: e.clientY, t: performance.now()};
+});
+canvas.addEventListener('pointerup', e => {
+  if (!tapDown || !e.isPrimary) return;
+  const now = performance.now(), still = Math.hypot(e.clientX - tapDown.x, e.clientY - tapDown.y) < 8 && now - tapDown.t < 350;
+  tapDown = null;
+  if (!still) { tap0 = null; return; }
+  if (tap0 && now - tap0.t < 400 && Math.hypot(e.clientX - tap0.x, e.clientY - tap0.y) < 30) { tap0 = null; flyToPoint(e.clientX, e.clientY); }
+  else tap0 = {x: e.clientX, y: e.clientY, t: now};
+});
+
+// phones: the card is a bottom sheet folded to its title, one line and the buttons, so the diorama keeps the screen.
+// The grip (tap or swipe) or the title/text opens it; touching the map folds it and the time slider again.
+const phone = matchMedia('(max-width:760px)');
+function setSheet(open) {
+  const c = $('card');
+  if (c.classList.contains('open') === open) return;
+  c.classList.toggle('open', open);
+  $('grip').setAttribute('aria-expanded', open); $('grip').setAttribute('aria-label', open ? '설명 접기' : '설명 펼치기');
+  if (!open) c.scrollTop = 0;
+  updateOffset();
+}
+let swiped = false;
+$('grip').addEventListener('click', () => { if (swiped) { swiped = false; return; } setSheet(!$('card').classList.contains('open')); });
+for (const id of ['cn', 'ct']) $(id).addEventListener('click', () => { if (phone.matches) setSheet(true); });
+{
+  let y0 = null;
+  $('card').addEventListener('pointerdown', e => { swiped = false; if (phone.matches && (e.target.id === 'grip' || e.target.closest('#cn'))) y0 = e.clientY; });
+  addEventListener('pointerup', e => {
+    if (y0 == null) return;
+    const dy = e.clientY - y0; y0 = null;
+    if (Math.abs(dy) > 30) { swiped = true; setSheet(dy < 0); }
+  });
+}
+canvas.addEventListener('pointerdown', () => { if (phone.matches) { setSheet(false); setClockOpen(false); } });
+phone.addEventListener('change', updateOffset);
+
+// desktop: fold the landmark list away (remembered between visits)
+function setListOpen(open, keep) {
+  document.body.classList.toggle('lc', !open);
+  const b = $('listbtn');
+  b.setAttribute('aria-expanded', open);
+  b.textContent = open ? '접기 ›' : `☰ 명소 ${L.length}곳`;
+  b.setAttribute('aria-label', open ? '명소 목록 접기' : '명소 목록 펼치기');
+  if (!keep) try { localStorage.setItem('hd-list', open ? '1' : '0'); } catch (e) {}
+  updateOffset();
+}
+$('listbtn').addEventListener('click', () => setListOpen(document.body.classList.contains('lc')));
+try { if (localStorage.getItem('hd-list') === '0') setListOpen(false, true); } catch (e) {}
+
+// compass: the needle shows where north is; pressing it turns the view to face north
+let northAnim = null, lastAz = 99;
+const _sph = new THREE.Spherical();
+$('compass').addEventListener('click', () => {
+  anim = null; pauseTour();
+  const a0 = controls.getAzimuthalAngle();
+  if (Math.abs(a0) > 0.001) northAnim = {t0: performance.now(), a0, ms: reduce ? 1 : 300 + 500 * Math.abs(a0) / Math.PI};
+});
+controls.addEventListener('start', () => { northAnim = null; });
+function northTick(now) {
+  if (!northAnim) return;
+  const k = Math.min(1, (now - northAnim.t0) / northAnim.ms), off = camera.position.clone().sub(controls.target);
+  _sph.setFromVector3(off); _sph.theta = northAnim.a0 * (1 - ease(k));
+  camera.position.copy(controls.target).add(off.setFromSpherical(_sph));
+  if (k >= 1) northAnim = null;
+}
+// scale bar: a round length that is at most ~110 px at the point the camera looks at
+const SCALES = [10, 20, 50, 100, 200, 500, 1000, 2000, 5000];
+let lastScale = '';
+function drawScale(dc, h) {
+  const ppm = (h + cov.b) / (2 * dc * Math.tan(camera.fov * Math.PI / 360));
+  let s = SCALES[0]; for (const v of SCALES) if (v * ppm <= 110) s = v;
+  const w = Math.round(s * ppm), key = s + ':' + w;
+  if (key === lastScale) return; lastScale = key;
+  $('sclab').textContent = s >= 1000 ? s / 1000 + ' km' : s + ' m';
+  $('scbar').style.width = w + 'px';
+}
 addEventListener('keydown', e => {
   if (e.target.closest && e.target.closest('input,textarea')) return;
   if (e.key === 'ArrowRight') step(1);
   else if (e.key === 'ArrowLeft') step(-1);
   else if (e.key === 'Escape') { if (!$('crdetail').hidden && !$('courses').hidden) showList(); else if (!$('courses').hidden) closeCourses(); else go(-1); }
   else if (e.key === ' ' && tour && e.target === document.body) { e.preventDefault(); togglePause(); }
+  else if ((e.key === 't' || e.key === 'T') && !e.ctrlKey && !e.metaKey && !e.altKey) togglePlay();
 });
 
 function resize() { renderer.setSize(innerWidth, innerHeight, false); updateOffset(); }
@@ -2182,8 +2461,14 @@ function loop(now) {
     if (k >= 1) anim = null;
   }
   tourTick(dt);
+  northTick(now);
   controls.update();
+  if (tPlay) setTime(tmin + dt * 1440 / 48, true); // one day in 48 seconds
+  syncShadow(now);
   const orb = controls.autoRotate, dc = camera.position.distanceTo(controls.target);
+  const az = controls.getAzimuthalAngle();
+  if (Math.abs(az - lastAz) > 0.002) { lastAz = az; $('needle').style.transform = `rotate(${az}rad)`; }
+  drawScale(dc, innerHeight);
   if (controls.target.distanceToSquared(lastTgt) > 0.01 || Math.abs(dc - lastDist) > 0.1 || (!orb && camera.position.distanceToSquared(lastCam) > 0.01)) { lastMove = now; moved = true; lastTgt.copy(controls.target); lastDist = dc; }
   lastCam.copy(camera.position);
   if (moved && !anim && now - lastMove > 250) { moved = false; refineView(orb); }
@@ -2194,7 +2479,10 @@ function loop(now) {
   rects.length = 0;
   drawMetro(w, h);
   drawRoute(w, h);
-  const order = L.map((_, i) => i).sort((a, b) => (b === cur) - (a === cur) || (routeC ? (routeC.i.includes(b)) - (routeC.i.includes(a)) : 0));
+  // label density follows the zoom: far away the main sights take the labels first, the rest shrink to small dots,
+  // and subway stations hide (only the lines stay); at middle distance stations keep their icon without the name
+  const far = dc > 4500, mid = dc > 2200, onRoute = i => !!routeC && routeC.i.includes(i);
+  const order = L.map((_, i) => i).sort((a, b) => (b === cur) - (a === cur) || onRoute(b) - onRoute(a) || MAJOR.has(L[b].id) - MAJOR.has(L[a].id));
   for (const i of order) {
     const v = pv.copy(pin3[i]).project(camera), el = pinEls[i];
     if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) { el.style.visibility = 'hidden'; continue; }
@@ -2204,18 +2492,20 @@ function loop(now) {
     const r = [sx, sy - 13, sx + 34 + L[i].p.length * 14, sy + 13];
     const hit = rects.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
     el.classList.toggle('nolab', hit && i !== cur);
+    el.classList.toggle('mini', far && hit && i !== cur && !onRoute(i));
     if (!hit || i === cur) rects.push(r);
   }
   for (let k = 0; k < stEls.length; k++) {
     const el = stEls[k];
-    if (!metroOn) { el.style.visibility = 'hidden'; continue; }
+    if (!metroOn || !stIn[k] || (far && k !== curSt)) { el.style.visibility = 'hidden'; continue; }
     const v = pv.copy(st3[k]).project(camera);
     if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) { el.style.visibility = 'hidden'; continue; }
     const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
     el.style.visibility = 'visible'; el.style.transform = `translate(${sx - 14}px,${sy - 14}px)`;
     const r = [sx - 12, sy - 11, sx + 34 + MET.st[k][0].length * 13, sy + 11];
     const hit = rects.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
-    el.classList.toggle('nolab', hit && k !== curSt); if (!hit || k === curSt) rects.push(r);
+    const lab = !hit && !mid || k === curSt;
+    el.classList.toggle('nolab', !lab); if (lab) rects.push(r);
   }
   requestAnimationFrame(loop);
 }
@@ -2229,8 +2519,8 @@ function loop(now) {
     MLP = MET.ln.map(([k, t, a]) => { const xy = smoothLine(pts(a), 10) || [], rh = smoothArr(xy.map(([x, y]) => k === '2' || t ? 0 : railH(x, y)), 3); return {c: k === '2' ? '2' : t ? 'Dt' : 'Ds', P: xy.map(([x, y], i) => new THREE.Vector3(x, (hAt(x, y) + rh[i]) * VE + 2, -y))}; });
     placeMovers(0);
     setShadow(null);
-    applyTheme();
     setSeason(season);
+    syncShadow(performance.now(), true);
     renderer.shadowMap.needsUpdate = true;
     fromHash(true);
     $('load').remove();
