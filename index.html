@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>해운대 디오라마</title>
+<meta name="claude:search" content="부산 해운대구 일대를 실제 지도 데이터와 지형 고도로 만든 3D 디오라마. 나무 받침 위의 모형 도시를 돌려 보고, 해운대해수욕장·동백섬·엘시티·청사포 같은 바닷가 명소, 구남로·해운대시장·아쿠아리움 같은 도심 명소, 영화의전당·요트경기장·APEC나루공원 같은 센텀·수영만 명소, 대천공원·장산까지 25곳을 누르면 카메라가 가까이 날아가 설명을 보여 줍니다. 투어 코스를 고르면 지도 위에 경로가 그려지고 카메라가 명소를 차례로 돌며 안내합니다. 해변열차와 스카이캡슐이 움직이고 해변에는 파라솔이 줄지어 있습니다. 미니어처 도시 모형, 입체 관광 지도와 비슷합니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Do+Hyeon&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#7fcdee,#051726);--bg2:light-dark(#e6f6fb,#0b2d48);
+--panel:light-dark(#ffffff,#0e2a40);--ink:light-dark(#0b2434,#eaf4fa);--mute:light-dark(#46606f,#a3bccb);
+--line:light-dark(#d5e6ee,#1f4560);--acc:#ff5a36;--sea:light-dark(#1677b3,#4fb3e8);--sand:#f2dcae;--green:light-dark(#2f8a4c,#5cc27f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root[data-night=off]{color-scheme:light}:root[data-night=on]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:linear-gradient(180deg,var(--bg),var(--bg2) 75%);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#hd{position:fixed;left:16px;top:16px;max-width:min(440px,calc(100% - 32px));pointer-events:none}
+h1{font:400 clamp(34px,5vw,52px)/1.05 "Do Hyeon","Noto Sans KR",sans-serif;margin:0;color:var(--ink)}
+#hd p{margin:6px 0 0;font-size:15px;color:var(--ink);opacity:.85;max-width:38ch}
+#list{position:fixed;right:16px;top:16px;bottom:16px;width:250px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;padding:12px;background:var(--panel);border-radius:18px;box-shadow:0 10px 40px #0003}
+#list h2{font:400 21px/1.1 "Do Hyeon",sans-serif;margin:8px 6px 4px;display:flex;align-items:center;gap:8px}
+#list h2::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--g,var(--acc))}
+#list button{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:0;border-radius:12px;background:none;text-align:start;font-size:15px}
+#list button:hover{background:color-mix(in srgb,var(--sea) 10%,transparent)}
+#list button[aria-current=true]{background:var(--sea);color:#fff}
+#list i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--g,var(--acc));box-shadow:0 0 0 3px color-mix(in srgb,var(--g,var(--acc)) 30%,transparent)}
+#list button[aria-current=true] i{background:#fff}
+#card,#courses{position:fixed;left:16px;bottom:44px;width:min(420px,calc(100% - 300px));background:var(--panel);border-radius:18px;padding:18px 20px 16px;box-shadow:0 10px 40px #0003}
+#card h3,#courses h3{margin:0;font:400 30px/1.1 "Do Hyeon",sans-serif}
+#card .en{margin:2px 0 8px;color:var(--mute);font-size:14px}
+#card p{margin:0 0 10px;font-size:15.5px}
+#facts{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+#facts li{background:var(--sand);color:#3b2a10;border-radius:999px;padding:3px 12px;font-size:14px;font-weight:500}
+#nav{display:flex;gap:8px;flex-wrap:wrap}
+#nav button,#tools button{min-height:44px;min-width:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 14px;font-size:15px}
+#nav .go{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+#tools{position:fixed;right:282px;bottom:44px;display:flex;flex-direction:column;gap:8px}
+#tools button{padding:0;font-size:22px;line-height:1;box-shadow:0 4px 16px #0002}
+#credit{position:fixed;left:16px;bottom:10px;margin:0;font-size:13px;color:var(--ink);opacity:.75}
+#credit a{color:inherit}
+#pins{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;visibility:hidden;pointer-events:auto;display:flex;align-items:center;gap:6px;border:0;background:none;padding:6px;white-space:nowrap}
+.pin i{width:16px;height:16px;border-radius:50%;background:var(--g,var(--acc));border:3px solid #fff;box-shadow:0 2px 8px #0005;flex:none;display:grid;place-items:center;font:700 11px/1 "Noto Sans KR",sans-serif;font-style:normal;color:#fff}
+.pin.tour i{width:24px;height:24px}
+.pin.dim{opacity:.4}
+.pin[aria-current=true].tour i{width:28px;height:28px;font-size:13px}
+.pin span{background:#fffffff0;color:#0b2434;border-radius:8px;padding:2px 8px;font-size:14px;font-weight:700;box-shadow:0 2px 8px #0003}
+.pin.nolab span{display:none}
+.pin[aria-current=true] i{width:22px;height:22px}
+.pin[aria-current=true] span{display:block;background:var(--acc);color:#fff}
+.stn{position:absolute;left:0;top:0;visibility:hidden;pointer-events:auto;display:flex;align-items:center;gap:4px;border:0;background:none;padding:4px;white-space:nowrap}
+.stn i{min-width:20px;height:20px;padding:0 4px;box-sizing:border-box;border-radius:6px;background:var(--lc);border:2px solid #fff;box-shadow:0 1px 5px #0006;color:#fff;font:800 11px/16px "Noto Sans KR",sans-serif;font-style:normal;text-align:center}
+.stn span{background:#ffffffe6;color:#0b2434;border-radius:6px;padding:1px 6px;font-size:12.5px;font-weight:700;box-shadow:0 1px 5px #0003}
+.stn.nolab span{display:none}.stn[aria-current=true] span{display:block;background:var(--lc);color:#fff}
+.bk button{display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border-radius:10px;border:1px solid var(--line);background:none;font-size:14px}
+#season #metro[aria-pressed=true]{background:#81BF48;color:#fff}
+#metroL{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}#metroL path{fill:none;stroke-linecap:round;stroke-linejoin:round}#metroL .mc{stroke:#fff;stroke-width:7;opacity:.7}#metroL .m2{stroke:#81BF48;stroke-width:4;stroke-dasharray:8 5}#metroL .mDt{stroke:#003DA5;stroke-width:4;stroke-dasharray:8 5}#metroL .mDs{stroke:#003DA5;stroke-width:4}
+#load{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+#route{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#route path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+#route .cas{stroke:var(--panel);stroke-width:8;opacity:.9}
+#route .done{stroke:var(--acc);stroke-width:4}
+#route .todo{stroke:var(--ink);stroke-width:3.5;stroke-dasharray:1 9;animation:ants 1.2s linear infinite}
+@keyframes ants{to{stroke-dashoffset:-20}}
+@media (prefers-reduced-motion:reduce){#route .todo{animation:none}}
+#courses{max-height:calc(100% - 200px);overflow-y:auto}
+#courses>p{margin:6px 0 12px;font-size:15px;color:var(--mute)}
+.crs{display:block;width:100%;text-align:start;border:2px solid var(--line);background:none;border-radius:14px;padding:7px 12px;margin:0 0 6px}
+.crs:hover,.crs[aria-current=true]{border-color:var(--sea)}
+.crs b{display:block;font:400 21px/1.2 "Do Hyeon",sans-serif}
+.crs span{display:block;font-size:14px;color:var(--mute)}
+.crs small{display:block;font-size:13.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tbar{margin:0 0 10px;padding:0 0 10px;border-bottom:1px solid var(--line)}
+#tbar .th{display:flex;justify-content:space-between;gap:10px;font-size:14px;font-weight:700;color:var(--sea)}
+#tbar .prog{height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:6px 0 8px}
+#tbar .prog i{display:block;height:100%;width:0;background:var(--acc)}
+#tbar .tb{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#tbar button{min-height:40px;border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:0 12px;font-size:14px}
+#tnext{font-size:14px;color:var(--mute)}
+#nav #tourbtn{border-color:var(--acc);color:var(--acc);font-weight:700}
+[hidden]{display:none!important}
+#info .hr{margin:-4px 0 8px;font-size:14px;color:var(--mute)}
+#photo{position:relative;margin:-6px -8px 12px;border-radius:12px;overflow:hidden;background:var(--line,#8883);aspect-ratio:16/7}
+#photo img{display:block;width:100%;height:100%;object-fit:cover}
+#photo figcaption{position:absolute;left:0;right:0;bottom:0;padding:14px 10px 5px;font-size:11.5px;line-height:1.35;color:#fff;background:linear-gradient(#0000,#000a);text-shadow:0 1px 2px #000}
+#photo figcaption a{color:#fff}
+.bk{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.bk a{display:inline-flex;align-items:center;min-height:34px;padding:4px 12px;border-radius:10px;border:1px solid var(--sea);color:var(--sea);font-size:14px;font-weight:500;text-decoration:none}
+.bk a:hover{background:color-mix(in srgb,var(--sea) 12%,transparent)}
+.vd{display:inline-block;font-style:normal;font-size:13px;font-weight:700;border-radius:999px;padding:1px 10px;margin:2px 0 3px}
+.vd.ok{background:color-mix(in srgb,var(--green) 18%,transparent);color:var(--green)}
+.vd.no{background:color-mix(in srgb,#d93a2b 16%,transparent);color:light-dark(#b8281c,#ff8a7d)}
+#crlist h4,#crdetail h4{margin:12px 0 6px;font-size:14px;color:var(--mute);font-weight:700}
+#crdetail .back{min-height:40px;border:0;background:none;padding:0;color:var(--sea);font-weight:700;font-size:14px}
+#crdetail .sum{margin:6px 0 0;font-size:14.5px}
+.plan{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.plan li{display:grid;grid-template-columns:3.6em 1fr;gap:8px;font-size:14px;line-height:1.45}
+.plan b{color:var(--sea);font-variant-numeric:tabular-nums}
+.plan strong{font-weight:700}
+.tips{margin:0;padding-left:18px;font-size:14px;color:var(--mute)}
+#crdetail .note{font-size:12.5px;color:var(--mute);margin:0 0 10px}
+#crdetail .go{width:100%;min-height:46px;border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:700;font-size:15px}
+#season{position:fixed;right:282px;top:16px;display:flex;gap:4px;padding:4px;background:var(--panel);border-radius:14px;box-shadow:0 4px 16px #0002}
+#season button{min-height:40px;min-width:48px;border:0;border-radius:10px;background:none;font-size:15px}
+#season button[aria-pressed=true]{background:var(--sea);color:#fff;font-weight:700}
+#season .sep{width:1px;margin:6px 2px;background:var(--line)}
+#season #night{display:flex;align-items:center;gap:5px;padding:0 12px}
+#season #night[aria-pressed=true]{background:#1b2a4a;color:#ffd77a}
+#load div{background:var(--panel);padding:14px 20px;border-radius:14px;box-shadow:0 10px 40px #0003;font-size:15px}
+@media (max-width:760px){
+ #hd{left:12px;top:10px}#hd p{display:none}
+ #list{top:auto;left:0;right:0;bottom:0;width:auto;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;border-radius:18px 18px 0 0;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));scroll-snap-type:x mandatory}
+ #list h2{flex:none;font-size:17px;margin:0 2px 0 6px}
+ #list button{flex:none;scroll-snap-align:start;white-space:nowrap}
+ #card,#courses{left:10px;right:10px;width:auto;max-width:none;bottom:76px;padding:14px 16px 12px}
+ #courses{max-height:58%}#courses>p,.crs small{display:none}.crs b{font-size:19px}
+ #card h3{font-size:26px}#card p{font-size:15px}
+ #tools{right:10px;top:10px;bottom:auto}
+ #credit{left:12px;right:64px;top:102px;bottom:auto}
+ #season{right:auto;left:12px;top:52px}#season button{min-height:38px;min-width:38px;padding:0 7px;font-size:14px}
+ .pin span{display:none}.stn span{display:none}.stn[aria-current=true] span{display:block}
+}
+@media (max-width:760px){#photo{aspect-ratio:16/4.2;margin:-2px -4px 8px}#photo figcaption{padding:10px 8px 3px;font-size:10.5px}}
+@media (max-width:760px) and (max-height:740px){#photo{display:none}}
+@media (max-width:760px) and (max-height:560px){#card p{display:none}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="해운대 3D 디오라마. 끌어서 돌리고, 휠이나 두 손가락으로 확대합니다."></canvas>
+<svg id="metroL" aria-hidden="true"><path class="mc"/><path class="m2"/><path class="mDt"/><path class="mDs"/></svg>
+<svg id="route" aria-hidden="true" hidden><path class="cas"/><path class="done"/><path class="todo"/></svg>
+<div id="pins"></div>
+<header id="hd">
+  <h1>해운대 디오라마</h1>
+  <p>부산 해운대구 7.0 × 5.7 km를 실제 지도와 지형 고도로 빚은 모형입니다. 명소를 누르거나 투어 코스를 골라 보세요.</p>
+</header>
+<nav id="list" aria-label="명소"></nav>
+<section id="card" aria-live="polite">
+  <div id="tbar" hidden>
+    <div class="th"><span id="tname"></span><span id="tstep"></span></div>
+    <div class="prog" aria-hidden="true"><i id="tprog"></i></div>
+    <div class="tb"><button id="tpause" type="button">일시정지</button><button id="tend" type="button">투어 끝내기</button><span id="tnext"></span></div>
+  </div>
+  <figure id="photo" hidden><img id="phimg" alt="" decoding="async"><figcaption id="phcap"></figcaption></figure>
+  <h3 id="cn">해운대 한눈에 보기</h3>
+  <div class="en" id="ce">Haeundae, Busan</div>
+  <p id="ct">바다 쪽 청사포에서 내륙의 센텀시티와 장산까지, 해안선과 4,600여 동의 건물을 실제 위치에 놓았습니다. 가까이 확대하면 OpenStreetMap에 등록된 실제 상호 간판과 아파트 동 번호가 보입니다. 위쪽 계절 버튼으로 풍경을 바꿀 수 있습니다.</p>
+  <ul id="facts"><li>명소 25곳</li><li>투어 코스 9개</li><li>높이 1.5배 과장</li></ul>
+  <div id="info"></div>
+  <div id="nav">
+    <button id="prev" type="button" aria-label="이전 명소">이전</button>
+    <button id="next" type="button" class="go">명소 둘러보기</button>
+    <button id="home" type="button">전체 보기</button>
+    <button id="tourbtn" type="button">투어 코스</button>
+  </div>
+</section>
+<section id="courses" aria-labelledby="crh" hidden>
+  <h3 id="crh">투어 코스</h3>
+  <div id="crmain">
+  <p>코스를 고르면 실제로 하루에 다닐 수 있는지, 시간대별 일정 예시와 예약 링크를 보여 줍니다. 화면 투어로 미리 돌아볼 수도 있습니다.</p>
+  <div id="crlist"></div>
+  </div>
+  <div id="crdetail" hidden></div>
+  <div id="nav2" style="display:flex;gap:8px"><button id="crclose" type="button" style="min-height:44px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 14px;font-size:15px">닫기</button></div>
+</section>
+<div id="season" role="group" aria-label="계절 풍경"></div>
+<div id="tools">
+  <button id="zin" type="button" aria-label="확대">+</button>
+  <button id="zout" type="button" aria-label="축소">−</button>
+</div>
+<p id="credit">지도 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> 기여자 · 고도 Terrain Tiles</p>
+<div id="load"><div id="lt">지도를 불러오는 중…</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="data.js"></script>
+<script>
+{
+const $ = id => document.getElementById(id);
+const status = t => { $('lt').textContent = t; };
+if (!window.THREE || !THREE.OrbitControls || !window.HAEUNDAE) {
+  status('3D 라이브러리나 지도 데이터를 불러오지 못했습니다. 인터넷 연결을 확인하고 새로고침해 주세요.');
+} else {
+const D = window.HAEUNDAE;
+const [XMIN, YMIN, XMAX, YMAX] = D.bounds;
+const W = XMAX - XMIN, H = YMAX - YMIN;
+const [LAT0, LON0, KX, KY] = D.ll;
+const ll = (lat, lon) => [(lon - LON0) * KX, (lat - LAT0) * KY];
+const VE = 1.5, BASE = -70;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const L = [
+ {id:'beach',h:"해수욕장 개장 2026년 6/26~9/15 · 09:00~18:00 (해마다 공지)",bk:[],g:'c',p:'해운대해수욕장',n:'해운대해수욕장',e:'Haeundae Beach',at:[35.15818,129.16118],py:6,d:950,az:-12,el:32,
+  t:'부산을 대표하는 해수욕장. 서쪽 동백섬에서 동쪽 미포까지 약 1.5km의 백사장이 이어집니다. 여름이면 색깔별로 구역을 나눈 파라솔이 줄지어 서고, 튜브 대여소와 망루가 들어섭니다.',f:['백사장 약 1.5km','여름 파라솔 구역']},
+ {id:'dongbaek',h:"누리마루 09:00~18:00 · 무료 · 매월 첫째 월요일 휴관(안내 사이트 기준)",bk:[["누리마루 안내", "https://www.busan.go.kr/nurimaru"]],g:'c',p:'동백섬',n:'동백섬 · 누리마루',e:'Dongbaekseom & Nurimaru APEC House',at:[35.15236,129.15138],py:22,d:520,az:24,el:28,
+  t:'동백나무와 소나무 숲으로 덮인 섬으로, 지금은 육지와 이어져 해안 산책로로 한 바퀴 돌 수 있습니다. 남쪽 끝 바위 해안 위의 누리마루 APEC하우스는 은빛 돔 지붕을 얹은 둥근 유리 건물로, 2005년 APEC 정상회의가 열린 곳입니다.',f:['2005 APEC 정상회의장','해안 산책로']},
+ {id:'bay101',h:"요트투어 약 50~60분 · 문의 1833-4212 (업체마다 시간·요금 다름)",bk:[],g:'c',p:'더베이101',n:'더베이101',e:'The Bay 101',at:[35.15658,129.15205],py:18,d:520,az:-38,el:26,
+  t:'동백섬 입구, 수영만을 마주한 해양 레저·문화 공간. 요트 투어가 출발하고, 바다 건너 마린시티 초고층 빌딩의 야경을 보는 명소로 꼽힙니다.',f:['마린시티 야경','요트 투어']},
+ {id:'marine-city',g:'c',p:'마린시티',n:'마린시티',e:'Marine City',at:[35.1565,129.1450],py:310,d:1800,az:32,el:15,
+  t:'바다를 메운 땅에 들어선 초고층 주거 단지. 두산위브더제니스(최고 80층, 약 300m)와 해운대아이파크(최고 72층, 약 293m)가 수영만 쪽 스카이라인을 이룹니다.',f:['최고 약 300m','매립지']},
+ {id:'lct',h:"부산엑스더스카이(98~100층) 10:00~21:00 · 발권 20:30 마감",bk:[["전망대 예매", "https://www.busanxthesky.com"]],g:'c',p:'엘시티',n:'엘시티',e:'LCT',at:[35.1606,129.1688],py:420,d:2000,az:-38,el:12,
+  t:'해수욕장 동쪽 끝에 2019년 완공된 초고층 복합단지. 바다 쪽의 101층 랜드마크타워(411.6m)는 국내에서 두 번째로 높은 건물이며, 뒤로 85층 주거동 두 개가 서 있습니다. 꼭대기 층에 전망대가 있습니다.',f:['411.6m · 101층','국내 두 번째 높이']},
+ {id:'blueline',h:"해변열차 1회 8,000~10,000원 · 막차 19:00 / 스카이캡슐 1대 50,000~60,000원(2~4인) · 막차 18:00",bk:[["해변열차·스카이캡슐 예약", "https://www.bluelinepark.com/booking.do"]],g:'c',p:'블루라인파크',n:'해운대 블루라인파크',e:'Haeundae Blueline Park',at:[35.15822,129.17279],py:14,d:560,az:40,el:24,
+  t:'옛 동해남부선 철길을 바다 풍경 관광 시설로 바꾼 곳. 미포에서 송정까지 4.8km를 해변열차가 달리고, 그 위로 미포–청사포 2km 구간을 은색 레일 위의 작은 상자 모양 스카이캡슐(최대 4인승)이 오갑니다.',f:['해변열차 4.8km','스카이캡슐 2km']},
+ {id:'dalmaji',h:"벚꽃은 보통 3월 말~4월 초 (해마다 다름)",bk:[],g:'c',p:'달맞이길',n:'달맞이길 · 해월정',e:'Dalmaji-gil & Haewoljeong',at:[35.15674,129.18158],py:12,d:520,az:8,el:30,
+  t:'미포에서 송정 쪽으로 와우산 중턱을 넘는 언덕길. 봄 벚꽃길로 유명하고, 붉은 기둥의 정자 해월정은 바다 위로 떠오르는 달을 보는 곳으로 이름났습니다.',f:['벚꽃길','달맞이 명소']},
+ {id:'cheongsapo',h:"다릿돌전망대 무료 · 겨울 20시, 봄·가을 21시, 여름 22시까지 · 비·강풍 때 통제",bk:[],g:'c',p:'청사포',n:'청사포 · 다릿돌전망대',e:'Cheongsapo & Daritdol Skywalk',at:[35.1594,129.1914],py:10,d:620,az:-35,el:32,
+  t:'빨간 등대와 하얀 등대가 테트라포드 방파제 끝을 지키는 작은 포구 마을. 다릿돌전망대는 바다 위로 72.5m 뻗은 스카이워크로, 투명한 바닥 아래로 파도가 보입니다.',f:['스카이워크 72.5m','쌍둥이 등대']},
+
+ {id:'aquarium',h:"평일 10:00~19:00, 주말 10:00~20:00 · 입장 마감 1시간 전",bk:[["입장권 예매", "https://www.visitsealife.com/busan/en/tickets-passes/"]],g:'d',p:'아쿠아리움',n:'씨라이프 부산아쿠아리움',e:'SEA LIFE Busan Aquarium',at:[35.15919,129.16102],py:8,d:380,az:-20,el:36,
+  t:'해운대해수욕장 바로 앞, 땅 밑에 자리한 대형 수족관. 약 250종의 바다 생물이 있고, 300만 리터 규모의 주 수조 아래로 길이 80m의 수중 터널이 지나 머리 위로 상어와 가오리가 헤엄칩니다.',f:['수중 터널 80m','약 250종']},
+ {id:'gunam',h:"해운대 빛축제 2026.11.28~2027.1.10 · 18:00~23:00 · 무료",bk:[["빛축제 안내", "https://www.busan.go.kr/eng/bsnews01/1765134"]],g:'d',p:'구남로',n:'구남로',e:'Gunam-ro',at:[35.1617,129.16045],py:6,d:480,az:-25,el:42,
+  t:'지하철 해운대역 앞에서 해수욕장까지 곧게 뻗은 보행 중심 거리. 거리 공연이 열리고, 옆 골목으로 해운대전통시장이 이어집니다.',f:['해운대역 → 해변','보행자 거리']},
+ {id:'market',h:"09:00~22:00 · 점포마다 쉬는 날 다름",bk:[],g:'d',p:'해운대시장',n:'해운대전통시장',e:'Haeundae Traditional Market',at:[35.16155,129.16243],py:6,d:240,az:15,el:68,
+  t:'구남로 옆 좁은 골목을 따라 천막 차양과 둥근 간판이 늘어선 전통시장. 떡볶이·어묵 같은 분식과 곰장어 구이, 국밥집이 모여 있어 해수욕장 오가는 길에 들르기 좋습니다.',f:['곰장어 구이','먹거리 골목']},
+ {id:'onsen',g:'d',p:'해운대온천',n:'해운대 온천거리',e:'Haeundae Hot Springs',at:[35.16342,129.1646],py:10,d:440,az:-30,el:40,
+  t:'해운대는 바닷가이면서 오래된 온천지입니다. 신라 때 \'구남온천\'이라 불렸다는 기록이 있고, 진성여왕이 이곳에서 온천욕으로 병을 고쳤다는 전설이 전해집니다. 해수욕장 뒤 중동 일대에 온천 목욕탕과 호텔이 모여 있습니다.',f:['옛 이름 구남온천','온천 목욕탕 거리']},
+ {id:'haeridan',g:'d',p:'해리단길',n:'해리단길',e:'Haeridan-gil',at:[35.16398,129.1585],py:8,d:460,az:10,el:44,
+  t:'2013년 문을 닫은 옛 해운대역(동해남부선) 뒤편 골목. 오래된 주택을 고친 카페와 식당이 모여 해운대의 골목 여행지가 되었습니다.',f:['옛 해운대역','카페 골목']},
+
+ {id:'movie-st',h:"상시 개방 · 무료",bk:[],g:'m',p:'영화의 거리',n:'해운대 영화의 거리',e:'Haeundae Movie Street',at:[35.15405,129.14700],py:6,d:520,az:8,el:26,
+  t:'마린시티 남쪽 바닷가를 따라 이어진 산책로. 천만 관객 영화, 애니메이션, 해운대가 배경인 영화를 주제로 한 구역마다 포스터와 조형물이 서 있고, 배우들의 핸드 프린팅도 볼 수 있습니다. 바다 건너로 광안대교가 보입니다.',f:['영화 포스터·조형물','광안대교 전망']},
+ {id:'yacht',g:'m',p:'요트경기장',n:'수영만 요트경기장',e:'Busan Yachting Center',at:[35.15951,129.13996],py:8,d:640,az:-30,el:30,
+  t:'1986년 아시안게임과 1988년 서울올림픽 요트 경기가 열린 곳. 마린시티 북쪽 수영만에 하얀 요트들이 줄지어 정박해 있습니다. 2025년 11월 재개발 공사가 시작되었습니다.',f:['1988 서울올림픽 요트 경기','2025 재개발 착공']},
+ {id:'goeun',h:"10:00~19:00, 11~2월은 18:00까지 · 월요일 휴관 · 무료 (운영시간은 방문 전 확인)",bk:[["미술관 안내", "https://goeunmuseum.kr"]],g:'m',p:'고은사진미술관',n:'고은사진미술관',e:'GoEun Museum of Photography',at:[35.16316,129.1411],py:12,d:380,az:20,el:34,
+  t:'고은문화재단이 운영하는 사진 전문 미술관으로, 아파트 단지 사이의 낮은 건물입니다. 2층 전시실에서 국내외 사진가의 기획전이 시기마다 바뀌어 열리고, 1층에는 사진집을 볼 수 있는 포토 라이브러리와 세미나실이 있습니다. 규모가 작아 30분~1시간이면 충분하니 시립미술관·벡스코와 묶어 들르기 좋습니다.',f:['2층 전시실','1층 포토 라이브러리','무료 관람']},
+ {id:'greenrail',h:"상시 개방 · 무료",bk:[],g:'m',p:'그린레일웨이',n:'해운대 그린레일웨이',e:'Haeundae Green Railway',at:[35.16267,129.15560],py:6,d:430,az:33,el:56,
+  t:'2013년 동해남부선이 새 선로로 옮겨 간 뒤 남은 옛 철길 자리를 산책로로 만든 길입니다. 올림픽교차로에서 옛 해운대역까지 약 2.4km는 가로수 사이로 보행로와 자전거길이 이어지는 동네 산책길이라 특별한 볼거리보다는 걷는 맛이 있는 구간이고, 일부 구간에 옛 철길과 안내 팻말이 남아 있습니다. 센텀에서 해운대까지 걸어서 이동할 때 좋고, 바다를 끼고 걷는 하이라이트는 미포~송정 4.8km(블루라인파크)입니다.',f:['옛 동해남부선 철길','전체 9.7km','이 구간 약 2.4km']},
+ {id:'bexco',h:"부산시립미술관·이우환공간 10:00~18:00 · 월요일 휴관",bk:[["미술관 안내", "https://art.busan.go.kr"]],g:'m',p:'벡스코',n:'벡스코 · 부산시립미술관',e:'BEXCO & Busan Museum of Art',at:[35.1680,129.1362],py:30,d:760,az:20,el:28,
+  t:'초록빛 유리로 덮인 부산의 대표 전시·컨벤션 센터 벡스코와, 1998년 개관한 부산시립미술관이 이웃해 있습니다. 미술관 별관 \'이우환 공간\'도 함께 둘러볼 수 있습니다.',f:['미술관 1998년 개관','전시·컨벤션']},
+ {id:'shinsegae',h:"스파랜드 성인 26,000원 · 기본 4시간",bk:[["스파랜드 안내", "https://deptmapp.shinsegae.com/store/entertainment/centum-spaland.do?storeCd=SC00008"]],g:'m',p:'센텀시티',n:'신세계 센텀시티',e:'Shinsegae Centum City',at:[35.1690,129.1295],py:60,d:700,az:-30,el:26,
+  t:'2009년 기네스 세계 기록에 세계 최대 백화점으로 오른 쇼핑 단지. 백화점과 함께 스파, 아이스링크, 영화관 등이 한데 모여 있습니다.',f:['2009 기네스 세계 최대 백화점','센텀시티']},
+ {id:'cinema',h:"부산국제영화제 2026년 10/6~15 (2027년 일정 미발표)",bk:[["상영 예매", "https://www.dureraum.org"], ["부산국제영화제", "https://www.biff.kr"]],g:'m',p:'영화의전당',n:'영화의전당',e:'Busan Cinema Center',at:[35.1709,129.1276],py:50,d:520,az:-95,el:24,
+  t:'부산국제영화제(BIFF)의 주 무대로 2011년 문을 열었습니다. 기둥 없이 85m를 뻗어 나간 거대한 지붕 \'빅루프\'와 그 아래 허리가 잘록한 \'더블콘\'이 상징이며, 밤에는 빅루프 천장에 조명이 켜집니다.',f:['2011년 개관','캔틸레버 85m']},
+ {id:'sohyang',h:"공연은 주로 저녁 · 문의 051-950-6500",bk:[["공연 예매", "https://sohyangtheater.co.kr"]],g:'m',p:'소향씨어터',n:'소향씨어터',e:'Sohyang Theater',at:[35.17297,129.12711],py:24,d:420,az:-60,el:30,
+  t:'영화의전당 북쪽 센텀중앙로에 있는 뮤지컬 전문 공연장. 뮤지컬과 연극, 콘서트가 열리고, 가까운 KNN시어터와 함께 센텀의 공연장 거리를 이룹니다.',f:['뮤지컬 전문 공연장','센텀중앙로']},
+ {id:'apec',h:"상시 개방 · 무료",bk:[],g:'m',p:'나루공원',n:'APEC나루공원',e:'APEC Naru Park',at:[35.17093,129.1253],py:6,d:820,az:-75,el:30,
+  t:'2005년 APEC 정상회의를 기념해 센텀시티 서쪽 수영강변에 만든 공원. 길이 960m를 따라 잔디광장과 숲, 물가 무대가 이어집니다. 2026년 2월에는 강 건너 수영구와 잇는 보행자 전용 다리 \'휴먼브리지\'(254m)가 개통했습니다.',f:['강변 960m','휴먼브리지 254m']},
+
+ {id:'culture',h:"공연 일정·예매 문의 051-749-7651",bk:[],g:'i',p:'해운대문화회관',n:'해운대문화회관',e:'Haeundae Cultural Center',at:[35.17118,129.17388],py:16,d:480,az:-25,el:34,
+  t:'2007년 3월 좌동 신시가지 한가운데에 문을 연 공연장. 458석 해운홀에서 오페라와 클래식 공연이 열리고, 전시실과 문화 강좌도 운영합니다.',f:['2007년 개관','해운홀 458석']},
+ {id:'daecheon',h:"무료 · 지하철 2호선 장산역에서 걸어서 약 15분",bk:[],g:'i',p:'대천공원',n:'대천공원 · 장산폭포',e:'Daecheon Park & Jangsan Falls',at:[35.18094,129.16735],py:8,d:820,az:-15,el:32,
+  t:'좌동 신시가지와 함께 만든 공원. 인공 호수 대천호를 한 바퀴 도는 산책로와 정자가 있고, 공원 위쪽 등산로를 오르면 폭포사 계곡과 장산폭포가 나옵니다. 장산을 오르는 사람들이 가장 많이 출발하는 곳입니다.',f:['대천호','장산 등산 출발점']},
+ {id:'jangsan',h:"대천공원 출발 정상 왕복 3~4시간 · 일부 구간 출입 제한",bk:[],g:'i',p:'장산',n:'장산',e:'Jangsan Mountain',at:[35.19436,129.14501],py:20,d:1900,az:-10,el:24,
+  t:'해운대 뒤를 두르는 가장 높은 산(해발 634m). 대천공원에서 시작하는 등산로가 비탈의 돌무더기 너덜겅과 폭포, 억새밭으로 이어집니다. 일부 구간은 군부대 시설 때문에 출입이 제한됩니다.',f:['해발 634m','너덜겅 · 억새밭']}
+];
+L.forEach(l => { [l.x, l.y] = ll(l.at[0], l.at[1]); });
+
+const frame = () => new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+const rnd = (() => { let s = 1234567; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; })();
+const hash = n => { let h = Math.imul(n ^ 0x9e3779b9, 2654435761) >>> 0; h ^= h >>> 15; return (Math.imul(h, 2246822519) >>> 0) / 4294967296; };
+const pts = a => { const o = []; for (let i = 0; i < a.length; i += 2) o.push([a[i], a[i + 1]]); return o; };
+const cen = r => { let x = 0, y = 0; for (const p of r) { x += p[0]; y += p[1]; } return [x / r.length, y / r.length]; };
+const pip = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [x1, y1] = poly[j], [x2, y2] = poly[i]; if ((y1 > p[1]) !== (y2 > p[1]) && p[0] < (x2 - x1) * (p[1] - y1) / (y2 - y1) + x1) c = !c; } return c; };
+
+/* ---------- renderer ---------- */
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(35, 1, 3, 60000);
+const controls = new THREE.OrbitControls(camera, canvas);
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.maxPolarAngle = 1.34; controls.minDistance = 40; controls.maxDistance = 15000;
+controls.screenSpacePanning = false;
+controls.zoomSpeed = 1.1;
+
+const hemi = new THREE.HemisphereLight(0xe4f2ff, 0x9a8a74, 0.55);
+const sun = new THREE.DirectionalLight(0xfff1dc, 0.62);
+sun.position.set(3000, 4600, 2300);
+sun.castShadow = true;
+sun.shadow.mapSize.set(4096, 4096);
+Object.assign(sun.shadow.camera, {left: -4700, right: 4700, top: 4300, bottom: -4300, near: 100, far: 16000});
+sun.shadow.bias = -0.0006;
+sun.shadow.normalBias = 1.2;
+scene.add(hemi, sun, sun.target);
+
+/* ---------- helpers ---------- */
+let hgt, NX, NY, G = 10, land, dist;
+function hAt(x, y) {
+  const gx = Math.min(Math.max((x - XMIN) / G, 0), NX - 1.001), gy = Math.min(Math.max((YMAX - y) / G, 0), NY - 1.001);
+  const i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, k = j * NX + i;
+  return hgt[k] * (1 - fx) * (1 - fy) + hgt[k + 1] * fx * (1 - fy) + hgt[k + NX] * (1 - fx) * fy + hgt[k + NX + 1] * fx * fy;
+}
+function demAt(x, y) {
+  const {nx, ny, step, v} = D.dem;
+  const gx = Math.min(Math.max((x - XMIN) / step, 0), nx - 1.001), gy = Math.min(Math.max((YMAX - y) / step, 0), ny - 1.001);
+  const i = Math.floor(gx), j = Math.floor(gy), fx = gx - i, fy = gy - j, k = j * nx + i;
+  return v[k] * (1 - fx) * (1 - fy) + v[k + 1] * fx * (1 - fy) + v[k + nx] * (1 - fx) * fy + v[k + nx + 1] * fx * fy;
+}
+const cell = (x, y) => { const i = Math.round((x - XMIN) / G), j = Math.round((YMAX - y) / G); return (i < 0 || j < 0 || i >= NX || j >= NY) ? -1 : j * NX + i; };
+const isLand = (x, y) => { const k = cell(x, y); return k >= 0 && land[k] === 1; };
+const seaDist = (x, y) => { const k = cell(x, y); return k < 0 ? 0 : dist[k] * G; };
+function polyPath(c, a, s, off, closed) {
+  c.beginPath();
+  c.moveTo((a[off] - XMIN) * s, (YMAX - a[off + 1]) * s);
+  for (let i = off + 2; i < a.length; i += 2) c.lineTo((a[i] - XMIN) * s, (YMAX - a[i + 1]) * s);
+  if (closed) c.closePath();
+}
+function linePath(c, xy, s) { c.beginPath(); xy.forEach(([x, y], i) => i ? c.lineTo((x - XMIN) * s, (YMAX - y) * s) : c.moveTo((x - XMIN) * s, (YMAX - y) * s)); }
+function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
+const lam = o => new THREE.MeshLambertMaterial(o);
+
+// merged, vertex-coloured geometry
+class Builder {
+  constructor() { this.P = []; this.N = []; this.C = []; }
+  add(geo, col, m) {
+    const g = geo.index ? geo.toNonIndexed() : geo.clone();
+    if (m) g.applyMatrix4(m);
+    if (!g.attributes.normal) g.computeVertexNormals();
+    const p = g.attributes.position.array, n = g.attributes.normal.array, c = new THREE.Color(col);
+    for (let i = 0; i < p.length; i++) { this.P.push(p[i]); this.N.push(n[i]); }
+    for (let i = 0; i < p.length / 3; i++) this.C.push(c.r, c.g, c.b);
+  }
+  geo() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.P, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.N, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(this.C, 3));
+    return g;
+  }
+  mesh(mat) { const m = new THREE.Mesh(this.geo(), mat); m.castShadow = m.receiveShadow = true; return m; }
+}
+const MET = {"st":[["센텀시티","2",-2687,-404,"206"],["벡스코","2",-2002,-372,"205"],["동백","2",-1152,-1216,"204"],["해운대","2",-182,-940,"203"],["중동","2",642,-616,"202"],["장산","2",1375,-307,"201"],["벡스코","D",-2243,-75,"K119"],["센텀","D",-3297,797,""],["신해운대","D",1463,1049,""]],"ex":[[-2238,-94,6,"1"],[-2548,-365,0,"1"],[-2565,-297,0,"2"],[-2564,-376,0,"3"],[-2596,-291,0,"4"],[-2616,-304,0,"6"],[-2636,-342,0,"8"],[-2599,-370,0,"5"],[-2658,-405,0,"7"],[-2659,-424,0,"9"],[-2668,-437,0,"11"],[-2703,-387,0,"10"],[-2741,-411,0,"12"],[-2722,-450,0,"13"],[-2249,-65,6,"2"],[-2259,-58,6,"3"],[-2296,-34,6,"4"],[-1912,-429,1,"2"],[-1935,-452,1,"1"],[-1955,-473,1,"3"],[-2022,-440,1,"5"],[-2029,-400,1,"7"],[-2043,-379,1,"9"],[-2040,-354,1,"11"],[-2025,-328,1,"8"],[-1994,-337,1,"6"],[-1944,-383,1,"4"],[-1166,-1221,2,"1"],[-1151,-1187,2,"2"],[-1216,-1144,2,"4"],[-1248,-1169,2,"3"],[802,-625,4,"1"],[802,-603,4,"2"],[722,-628,4,"3"],[708,-583,4,"4"],[694,-659,4,"5"],[687,-572,4,"6"],[638,-565,4,"8"],[616,-575,4,"10"],[611,-600,4,"12"],[616,-647,4,"9"],[666,-664,4,"7"],[-135,-944,3,"1"],[-163,-930,3,"2"],[-211,-964,3,"4"],[-208,-992,3,"7"],[-169,-991,3,"5"],[-144,-973,3,"3"],[1586,-211,5,"1"],[1576,-190,5,"2"],[1513,-179,5,"4"],[1563,-266,5,"3"],[1498,-260,5,"5"],[1487,-239,5,"6"],[1434,-267,5,"8"],[1444,-289,5,"7"],[1358,-267,5,"10"],[1336,-279,5,"12"],[1409,-348,5,"9"],[1387,-375,5,"11"],[1352,-361,5,"13"],[1338,-331,5,"14"],[1512,1031,8,"1"],[1459,1020,8,"2"],[1431,1028,8,"3"],[1474,1063,8,"4"],[-3296,867,7,"1"],[-3359,825,7,"2"],[-3342,864,7,"3"]],"ln":[["2",1,[1381,-309,1337,-339,1239,-425,1147,-507,1099,-548,1073,-565,1044,-580,1020,-589,990,-597,909,-602,726,-614,642,-619,329,-648,259,-662,205,-687,-68,-873,-177,-947,-413,-1108,-544,-1195,-609,-1237,-810,-1325,-860,-1338,-920,-1337,-953,-1325,-1006,-1291,-1076,-1255,-1152,-1213,-1201,-1182,-1358,-1081,-1575,-942,-2027,-377,-2162,-208,-2235,-166,-2272,-162,-2312,-164,-2402,-209,-2469,-251]],["2",1,[-2469,-251,-2561,-317,-2689,-401,-2870,-518,-2990,-596,-3039,-627,-3041,-629,-3086,-658,-3187,-707,-3209,-716,-3275,-726,-3344,-702,-3416,-661,-3519,-578,-3526,-573,-3555,-549,-3655,-444,-3766,-425,-3839,-414,-3971,-468,-4100,-515,-4123,-529,-4144,-549,-4161,-582,-4168,-614,-4192,-761,-4200,-798,-4206,-830,-4236,-996,-4262,-1154,-4305,-1407,-4336,-1584,-4530,-2487,-4671,-3063,-4689,-3153,-4709,-3204,-4733,-3234,-4814,-3330,-4962,-3501,-5026,-3562,-5239,-3687,-5249,-3693,-5258,-3699,-5480,-3836,-5543,-3869,-5589,-3891,-5693,-3942,-5842,-4024,-6035,-4076,-6217,-4100,-6240,-4103,-6374,-4107,-6387,-4108,-6638,-4124,-6825,-4133,-6913,-4146,-7107,-4157,-7163,-4165,-7253,-4176,-7357,-4223,-7424,-4255,-7464,-4260,-7508,-4252,-7552,-4234,-7720,-4131,-7873,-4045,-7942,-4002,-7991,-3970,-8031,-3949,-8080,-3932,-8142,-3917,-8179,-3911,-8225,-3906,-8286,-3902,-8326,-3899,-8349,-3894,-8371,-3884,-8403,-3861,-8426,-3838,-8448,-3802,-8469,-3748,-8487,-3698,-8501,-3661,-8519,-3606,-8527,-3576,-8536,-3535,-8542,-3501,-8545,-3468,-8548,-3421,-8550,-3385,-8552,-3193,-8555,-3059,-8555,-3003,-8557,-2934,-8559,-2804,-8559,-2776,-8563,-2740,-8568,-2717,-8575,-2695,-8583,-2674,-8619,-2598,-8643,-2546,-8663,-2479,-8670,-2444,-8674,-2400,-8677,-2353,-8680,-2149,-8679,-1969,-8678,-1911,-8677,-1867,-8672,-1806,-8669,-1761,-8669,-1726,-8670,-1701,-8674,-1679,-8681,-1655,-8688,-1640,-8699,-1625,-8709,-1615,-8722,-1608,-8738,-1603,-8768,-1601,-8818,-1602]],["2",1,[1800,-81,1536,-225,1404,-294,1381,-309]],["2",1,[-2466,-255,-2399,-213,-2311,-171,-2271,-169,-2234,-173,-2165,-210,-2030,-379,-1578,-945,-1357,-1088,-1200,-1188,-1151,-1220,-1075,-1262,-1005,-1298,-952,-1332,-919,-1344,-859,-1345,-810,-1332,-608,-1244,-543,-1202,-412,-1115,-176,-954,-67,-880,206,-694,260,-668,330,-655,643,-626,727,-621,910,-609,991,-604,1021,-596,1045,-587,1074,-572,1100,-554,1148,-513,1240,-432,1338,-345,1381,-316]],["2",1,[-8821,-1606,-8769,-1605,-8739,-1607,-8725,-1611,-8713,-1618,-8702,-1629,-8691,-1643,-8684,-1658,-8678,-1680,-8674,-1702,-8673,-1727,-8673,-1762,-8676,-1807,-8681,-1868,-8682,-1912,-8683,-1970,-8684,-2150,-8682,-2354,-8678,-2401,-8674,-2445,-8667,-2480,-8647,-2547,-8623,-2599,-8587,-2675,-8579,-2696,-8572,-2718,-8567,-2741,-8563,-2777,-8563,-2805,-8561,-2934,-8559,-3004,-8559,-3060,-8556,-3194,-8554,-3386,-8552,-3422,-8549,-3469,-8546,-3502,-8541,-3536,-8531,-3577,-8523,-3607,-8505,-3662,-8491,-3699,-8473,-3749,-8452,-3803,-8429,-3840,-8403,-3865,-8372,-3888,-8350,-3898,-8327,-3903,-8287,-3906,-8226,-3910,-8179,-3915,-8143,-3921,-8081,-3936,-8032,-3953,-7992,-3973,-7943,-4006,-7874,-4049,-7721,-4135,-7553,-4238,-7509,-4256,-7465,-4264,-7425,-4259,-7358,-4227,-7254,-4180,-7164,-4169,-7108,-4161,-6914,-4150,-6825,-4137,-6639,-4128,-6388,-4112,-6375,-4111,-6241,-4106,-6218,-4104,-6036,-4080,-5841,-4027,-5694,-3946,-5590,-3895,-5544,-3873,-5481,-3840,-5255,-3702,-5246,-3696,-5236,-3690,-5024,-3565,-4959,-3503,-4812,-3333,-4730,-3236,-4706,-3207,-4687,-3156,-4668,-3066,-4527,-2490,-4333,-1586,-4302,-1409,-4259,-1157,-4233,-999,-4203,-833,-4198,-800,-4190,-758,-4165,-617,-4158,-584,-4141,-552,-4120,-532,-4097,-518,-3968,-471,-3839,-418,-3766,-428,-3657,-447,-3557,-552,-3528,-576,-3521,-582,-3418,-664,-3346,-706,-3275,-729,-3208,-720,-3185,-710,-3085,-661,-3040,-632,-3037,-631,-2989,-599,-2868,-522,-2688,-404,-2559,-321,-2466,-255]],["D",1,[-1831,-309,-1794,-316,-1751,-319,-1711,-319,-1665,-315,-1613,-305,-1165,-181,-1081,-152,-1005,-111,-940,-57,-222,785,-106,886,22,979,131,1038,245,1087,387,1131,492,1155,601,1174,701,1184,797,1188,920,1184,1059,1171,1167,1152,1229,1134]],["D",1,[1729,960,2167,811,2247,790,2334,772,2426,759,2530,750,2620,748,2715,750,2797,755,2886,768,2984,789,3072,820,3139,853,3199,888,3270,936,3326,982]],["D",0,[-2321,-27,-2374,7,-2523,103,-2555,123,-2564,128,-2607,153]],["D",0,[-2607,153,-2638,169,-2662,182]],["D",0,[-2603,157,-2561,133,-2527,113,-2319,-24]],["D",0,[-2319,-24,-2178,-115,-2170,-121,-2094,-171]],["D",0,[-2670,192,-2652,183,-2629,172,-2603,157]],["D",0,[-2662,182,-2679,190,-2700,200,-2726,211,-2837,257,-2875,273,-2896,284,-2915,295,-2935,307,-2953,320,-2968,332,-2987,349,-3003,365]],["D",0,[-3006,374,-2984,353,-2963,335,-2942,319,-2919,305,-2892,290,-2867,277,-2738,221,-2670,192]],["D",0,[-3003,365,-3014,377,-3024,388,-3036,404,-3054,427,-3075,459]],["D",0,[-3515,1130,-3502,1110,-3488,1090]],["D",0,[-3519,1128,-3531,1148,-3603,1258,-3613,1274,-3624,1293,-3635,1316,-3644,1336,-3650,1352,-3659,1379,-3664,1401,-3670,1428,-3672,1444,-3674,1459,-3677,1487,-3680,1521,-3683,1560,-3692,1663]],["D",0,[-3075,459,-3093,486,-3135,548,-3145,563]],["D",0,[-3072,461,-3051,430,-3035,409,-3018,388,-3006,374]],["D",0,[-3141,566,-3131,551,-3117,530,-3072,461]],["D",0,[-3145,563,-3169,600]],["D",0,[-3165,602,-3141,566]],["D",0,[-3169,600,-3274,758,-3368,901,-3428,992,-3462,1043]],["D",0,[-3458,1045,-3414,977,-3346,875,-3222,687,-3165,602]],["D",0,[-3462,1043,-3492,1088]],["D",0,[-3488,1090,-3466,1056,-3458,1045]],["D",0,[-3492,1088,-3505,1108,-3519,1128]],["D",0,[-3689,1663,-3685,1617,-3679,1555,-3676,1518,-3673,1484,-3669,1452,-3666,1431,-3661,1402,-3653,1375,-3644,1348,-3637,1330,-3630,1314,-3619,1292,-3605,1269,-3584,1234,-3515,1130]],["D",0,[-1832,-313,-1850,-308,-1867,-303]],["D",0,[-1905,-285,-1890,-290,-1879,-295,-1874,-296]],["D",0,[-1874,-296,-1862,-300,-1848,-304,-1831,-309]],["D",0,[-2002,-230,-1958,-257,-1945,-265,-1932,-272,-1916,-280,-1905,-285]],["D",0,[-2094,-171,-2002,-230]],["D",0,[-1867,-303,-1882,-298,-1894,-294,-1906,-289]],["D",0,[-1906,-289,-1917,-284,-1928,-279,-1939,-273,-1953,-265,-1967,-257,-2004,-233]],["D",0,[-2004,-233,-2096,-175]],["D",0,[-2096,-175,-2172,-125,-2314,-32,-2321,-27]],["D",1,[1226,1127,1166,1143,1027,1165,918,1175,775,1179,616,1166,484,1143,368,1116,242,1077,144,1037,28,972,-100,878,-222,775,-468,486,-936,-61,-980,-100,-1018,-128,-1076,-156,-1132,-176,-1596,-306,-1645,-316,-1687,-322,-1728,-325,-1768,-322,-1804,-319,-1832,-313]],["D",0,[1411,1064,1226,1127]],["D",0,[1229,1134,1412,1070]],["D",0,[3365,1012,3329,979]],["D",0,[3361,1015,3399,1058,3429,1096,3460,1140,3487,1182,3511,1223,3624,1447]],["D",0,[3326,982,3361,1015]],["D",1,[3329,979,3248,916,3179,871,3130,843,3066,813,2987,787,2884,763,2795,752,2706,745,2621,743,2528,747,2425,755,2335,769,2247,786,2162,808,1728,953]],["D",0,[3628,1445,3541,1272,3517,1225,3500,1195,3483,1166,3463,1135,3433,1094,3402,1054,3365,1012]],["D",0,[1585,1010,1729,960]],["D",0,[1728,953,1582,1005]],["D",1,[1582,1005,1427,1057,1411,1064]],["D",1,[1412,1070,1497,1041,1585,1010]]],"gr":[-1881,-316,-1828,-365,-1798,-407,-1792,-418,-1770,-456,-1765,-467,-1757,-506,-1698,-719,-1675,-774,-1642,-823,-1628,-843,-1617,-860,-1563,-907,-1492,-955,-1476,-965,-1336,-1054,-1257,-1104,-1244,-1113,-1134,-1182,-1076,-1218,-1026,-1251,-1024,-1251,-953,-1279,-871,-1283,-787,-1265,-699,-1221,-629,-1181,-564,-1136,-478,-1066,-394,-1011,-135,-839],"go":[-1799,-1021,-1765,-987,-1773,-980,-1805,-1014]};
+const M4 = new THREE.Matrix4(), Q4 = new THREE.Quaternion(), S3 = new THREE.Vector3(), P3 = new THREE.Vector3(), E3 = new THREE.Euler();
+const mat4 = (x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), new THREE.Vector3(sx, sy, sz));
+const mul = (a, b) => new THREE.Matrix4().multiplyMatrices(a, b);
+
+// rails as smooth splines
+function chainAll(runs, tol = 8) {
+  runs = runs.slice().sort((a, b) => b.length - a.length);
+  const out = [], near = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < tol;
+  while (runs.length) {
+    let line = runs.shift(), grew = true;
+    while (grew) {
+      grew = false;
+      for (let i = 0; i < runs.length; i++) {
+        const r = runs[i], a = line[0], b = line[line.length - 1];
+        if (near(b, r[0])) line = line.concat(r.slice(1));
+        else if (near(b, r[r.length - 1])) line = line.concat(r.slice().reverse().slice(1));
+        else if (near(a, r[r.length - 1])) line = r.slice(0, -1).concat(line);
+        else if (near(a, r[0])) line = r.slice().reverse().slice(0, -1).concat(line);
+        else continue;
+        runs.splice(i, 1); grew = true; break;
+      }
+    }
+    out.push(line);
+  }
+  return out;
+}
+function smoothLine(line, step) {
+  const q = [line[0]];
+  for (const p of line) if (Math.hypot(p[0] - q[q.length - 1][0], p[1] - q[q.length - 1][1]) > 1.5) q.push(p);
+  if (q.length < 2) return null;
+  const curve = new THREE.CatmullRomCurve3(q.map(p => new THREE.Vector3(p[0], 0, -p[1])), false, 'centripetal');
+  const n = Math.max(2, Math.ceil(curve.getLength() / step));
+  return curve.getSpacedPoints(n).map(v => [v.x, -v.z]);
+}
+const smoothArr = (a, w) => a.map((_, i) => { let s = 0, c = 0; for (let k = Math.max(0, i - w); k <= Math.min(a.length - 1, i + w); k++) { s += a[k]; c++; } return s / c; });
+function mkPath(xy, hs) {
+  const p = xy.map((q, i) => new THREE.Vector3(q[0], hs[i] * VE, -q[1])), cum = [0];
+  for (let i = 1; i < p.length; i++) cum.push(cum[i - 1] + Math.hypot(p[i].x - p[i - 1].x, p[i].z - p[i - 1].z));
+  return {xy, hs, p, cum, len: cum[cum.length - 1]};
+}
+function along(path, s, out) {
+  s = Math.max(0, Math.min(path.len, s));
+  let lo = 0, hi = path.cum.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (path.cum[m] < s) lo = m; else hi = m; }
+  const t = (s - path.cum[lo]) / ((path.cum[hi] - path.cum[lo]) || 1);
+  return (out || new THREE.Vector3()).lerpVectors(path.p[lo], path.p[hi], t);
+}
+// box-section strip that follows a path; top and bot are world-unit offsets
+function ribbon(path, off, w, top, bot) {
+  const P = [], n = path.p.length, Lt = [], Rt = [], Lb = [], Rb = [];
+  for (let i = 0; i < n; i++) {
+    const a = path.p[Math.max(0, i - 1)], b = path.p[Math.min(n - 1, i + 1)], p = path.p[i];
+    let tx = b.x - a.x, tz = b.z - a.z; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
+    const nx = -tz, nz = tx, o1 = off - w / 2, o2 = off + w / 2;
+    Lt.push([p.x + nx * o1, p.y + top, p.z + nz * o1]); Rt.push([p.x + nx * o2, p.y + top, p.z + nz * o2]);
+    Lb.push([p.x + nx * o1, p.y + bot, p.z + nz * o1]); Rb.push([p.x + nx * o2, p.y + bot, p.z + nz * o2]);
+  }
+  const quad = (a, b, c, d) => P.push(...a, ...b, ...c, ...a, ...c, ...d);
+  for (let i = 0; i < Lt.length - 1; i++) {
+    quad(Lt[i], Rt[i], Rt[i + 1], Lt[i + 1]);
+    quad(Lb[i], Lt[i], Lt[i + 1], Lb[i + 1]);
+    quad(Rt[i], Rb[i], Rb[i + 1], Rt[i + 1]);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals();
+  return g;
+}
+
+const mats = {};
+const movers = [];
+const lights = [];
+let refineView = () => {}, lod = null, seasonHook = () => {};
+// shadows follow the view: a tight shadow box around the close-up area keeps shadow edges sharp
+const SUND = new THREE.Vector3(3000, 4600, 2300).normalize();
+function setShadow(cx, cy, Rr) {
+  const far = cx == null, Sx = far ? 4700 : Math.min(4700, Math.max(320, Rr * 1.35));
+  const tx = far ? 0 : cx, tz = far ? 0 : -cy, ty = far ? 0 : hAt(cx, cy) * VE;
+  sun.target.position.set(tx, ty, tz); sun.target.updateMatrixWorld();
+  sun.position.set(tx + SUND.x * 9000, ty + SUND.y * 9000, tz + SUND.z * 9000);
+  const sc2 = sun.shadow.camera;
+  sc2.left = -Sx; sc2.right = Sx; sc2.top = far ? 4300 : Sx; sc2.bottom = far ? -4300 : -Sx; sc2.near = 100; sc2.far = 20000; sc2.updateProjectionMatrix();
+  sun.shadow.normalBias = Math.max(0.25, 1.2 * Sx / 4700);
+  renderer.shadowMap.needsUpdate = true;
+}
+async function build() {
+  try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch (e) {}
+  status('해안선과 지형을 만드는 중…'); await frame();
+  NX = Math.floor(W / G) + 1; NY = Math.floor(H / G) + 1;
+  const N = NX * NY;
+  const mc = mkCanvas(NX, NY), mx = mc.getContext('2d', {willReadFrequently: true});
+  mx.fillStyle = '#000'; mx.fillRect(0, 0, NX, NY); mx.fillStyle = '#fff';
+  for (const r of D.land) { polyPath(mx, r, 1 / G, 0, true); mx.fill(); }
+  mx.fillStyle = '#000';
+  const lowWater = D.areas.filter(a => { if (a[0] !== 'water') return false; const r = pts(a.slice(1)); let s = 0; for (const p of r) s += demAt(p[0], p[1]); return s / r.length < 5; });
+  for (const a of lowWater) { polyPath(mx, a, 1 / G, 1, true); mx.fill(); }
+  const md = mx.getImageData(0, 0, NX, NY).data;
+  land = new Uint8Array(N); dist = new Float32Array(N);
+  for (let i = 0; i < N; i++) { land[i] = md[i * 4] > 127 ? 1 : 0; dist[i] = land[i] ? 0 : 1e9; }
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i; if (!dist[k]) continue;
+    let m = dist[k];
+    if (i > 0) m = Math.min(m, dist[k - 1] + 1);
+    if (j > 0) { m = Math.min(m, dist[k - NX] + 1); if (i > 0) m = Math.min(m, dist[k - NX - 1] + 1.414); if (i < NX - 1) m = Math.min(m, dist[k - NX + 1] + 1.414); }
+    dist[k] = m;
+  }
+  for (let j = NY - 1; j >= 0; j--) for (let i = NX - 1; i >= 0; i--) {
+    const k = j * NX + i; if (!dist[k]) continue;
+    let m = dist[k];
+    if (i < NX - 1) m = Math.min(m, dist[k + 1] + 1);
+    if (j < NY - 1) { m = Math.min(m, dist[k + NX] + 1); if (i < NX - 1) m = Math.min(m, dist[k + NX + 1] + 1.414); if (i > 0) m = Math.min(m, dist[k + NX - 1] + 1.414); }
+    dist[k] = m;
+  }
+  hgt = new Float32Array(N);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i, x = XMIN + i * G, y = YMAX - j * G, e = demAt(x, y);
+    hgt[k] = land[k] ? Math.max(e, 1.4) : Math.min(-1.6 - Math.min(dist[k] * G, 900) * 0.03, e - 2);
+  }
+
+  // rails as smooth splines; grade a level bed for the beach train
+  const runsOf = k => D.rails.filter(r => r.k === k).map(r => pts(r.p));
+  const bluePaths = [];
+  for (const line of chainAll(runsOf('blue'))) {
+    const xy = smoothLine(line, 3); if (!xy || xy.length < 4) continue;
+    const hs = smoothArr(smoothArr(xy.map(([x, y]) => hAt(x, y)), 12), 12).map(h => Math.max(h, 2.2));
+    for (let i = 0; i < xy.length; i++) {
+      const [x, y] = xy[i], h = hs[i];
+      const i0 = Math.round((x - XMIN) / G), j0 = Math.round((YMAX - y) / G);
+      for (let jj = j0 - 1; jj <= j0 + 1; jj++) for (let ii = i0 - 1; ii <= i0 + 1; ii++) {
+        if (ii < 0 || jj < 0 || ii >= NX || jj >= NY) continue;
+        const k = jj * NX + ii, d = Math.hypot(XMIN + ii * G - x, YMAX - jj * G - y);
+        if (d < 7) hgt[k] = h - 0.3; else if (d < 12) hgt[k] = Math.min(hgt[k], h + (d - 7) * 0.8);
+      }
+    }
+    bluePaths.push(mkPath(xy, hs));
+  }
+  bluePaths.sort((a, b) => b.len - a.len);
+  let capPath = null;
+  const capLine = chainAll(runsOf('cap'))[0];
+  const capXY = capLine && smoothLine(capLine, 3);
+  if (capXY) {
+    const g0 = capXY.map(([x, y]) => hAt(x, y));
+    capPath = mkPath(capXY, smoothArr(smoothArr(g0, 25).map((b, i) => Math.max(b + 7, g0[i] + 5)), 8));
+  }
+  const railPaths = [];
+  for (const r of D.rails) if (r.k === 'rail') { const xy = smoothLine(pts(r.p), 4); if (xy) railPaths.push({xy, h: r.h}); }
+  const GRW = smoothLine(pts(MET.gr), 2), GRA = [0, ...GRW.flat()];
+
+  // ground painter: draws the vector map into a canvas at any scale (whole-board texture and close-up layer)
+  status('지도를 칠하는 중…'); await frame();
+  D.xw = D.xw.map(a => a.map(v => v / 10));
+  const bbox = (a, off) => { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; for (let i = off; i < a.length; i += 2) { x0 = Math.min(x0, a[i]); x1 = Math.max(x1, a[i]); y0 = Math.min(y0, a[i + 1]); y1 = Math.max(y1, a[i + 1]); } return [x0, y0, x1, y1]; };
+  const roadBox = D.roads.map(r => bbox(r, 1)), xwBox = D.xw.map(a => bbox(a, 0)), areaBox = D.areas.map(a => bbox(a, 1));
+  const roadOrder = D.roads.map((_, k) => k).sort((a, b) => D.roads[a][0] - D.roads[b][0]);
+  const sc = mkCanvas(NX, NY), sx = sc.getContext('2d'), sd = sx.createImageData(NX, NY);
+  for (let k = 0; k < N; k++) {
+    const t = land[k] ? 0 : Math.min(1, dist[k] * G / 700);
+    sd.data[k * 4] = 110 + (22 - 110) * t; sd.data[k * 4 + 1] = 205 + (108 - 205) * t; sd.data[k * 4 + 2] = 214 + (163 - 214) * t; sd.data[k * 4 + 3] = 255;
+  }
+  sx.putImageData(sd, 0, 0);
+  const AC = {park: '#b5d58f', wood: '#78ad5e', pitch: '#9dce7c', beach: '#f4dfab', rock: '#a99f92', water: '#7fc5dc', pier: '#d6d0c4', breakwater: '#d9d5cc'};
+  // polyline shifted sideways by d metres (left of travel direction is positive)
+  function offLine(c, a, d) {
+    const n = (a.length - 1) / 2; c.beginPath();
+    for (let i = 0; i < n; i++) {
+      const ip = Math.max(0, i - 1), iq = Math.min(n - 1, i + 1);
+      let tx = a[1 + 2 * iq] - a[1 + 2 * ip], ty = a[2 + 2 * iq] - a[2 + 2 * ip]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+      const X = a[1 + 2 * i] - ty * d - XMIN, Y = YMAX - (a[2 + 2 * i] + tx * d);
+      if (i) c.lineTo(X, Y); else c.moveTo(X, Y);
+    }
+  }
+  function paint(c, x0, y0, x1, y1, Wp, Hp, detail) {
+    const s = Wp / (x1 - x0), vis = b => b[2] >= x0 && b[0] <= x1 && b[3] >= y0 && b[1] <= y1, px1 = 1 / s;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.setLineDash([]); c.imageSmoothingEnabled = true;
+    c.drawImage(sc, (x0 - XMIN) / G, (YMAX - y1) / G, (x1 - x0) / G, (y1 - y0) / G, 0, 0, Wp, Hp);
+    c.setTransform(s, 0, 0, s, -(x0 - XMIN) * s, -(YMAX - y1) * s);
+    c.lineJoin = c.lineCap = 'round';
+    c.strokeStyle = 'rgba(255,255,255,.55)'; c.lineWidth = Math.max(2.5, 5 * px1);
+    for (const r of D.land) { polyPath(c, r, 1, 0, true); c.stroke(); }
+    c.fillStyle = '#e6e1d6';
+    for (const r of D.land) { polyPath(c, r, 1, 0, true); c.fill(); }
+    for (const k of ['park', 'pitch', 'wood', 'rock', 'beach', 'water', 'pier', 'breakwater'])
+      D.areas.forEach((a, i) => { if (a[0] === k && vis(areaBox[i])) { c.fillStyle = AC[k]; polyPath(c, a, 1, 1, true); c.fill(); } });
+    for (const l of D.lines) { c.strokeStyle = l[0] === 'water' ? AC.water : AC.pier; c.lineWidth = Math.max(px1, l[1]); polyPath(c, l, 1, 2, false); c.stroke(); }
+    // footpaths, then sidewalks, then asphalt from narrow to wide
+    for (const k of roadOrder) { const r = D.roads[k]; if (r[0] >= 3 || !vis(roadBox[k])) continue; c.strokeStyle = '#d6ccb8'; c.lineWidth = Math.max(px1, r[0]); polyPath(c, r, 1, 1, false); c.stroke(); }
+    for (const k of roadOrder) { const r = D.roads[k]; if (r[0] < 6 || !vis(roadBox[k])) continue; c.strokeStyle = '#d3cec4'; c.lineWidth = r[0] + 4; polyPath(c, r, 1, 1, false); c.stroke(); }
+    for (const k of roadOrder) { const r = D.roads[k]; if (r[0] < 3 || !vis(roadBox[k])) continue; c.strokeStyle = r[0] >= 10 ? '#7d8188' : r[0] >= 6 ? '#8d9095' : '#a3a5a8'; c.lineWidth = Math.max(px1, r[0]); polyPath(c, r, 1, 1, false); c.stroke(); }
+    c.strokeStyle = '#dccba3'; c.lineWidth = 3.6; offLine(c, GRA, -1.3); c.stroke();
+    c.strokeStyle = '#c27766'; c.lineWidth = 2.2; offLine(c, GRA, 1.7); c.stroke();
+    for (const r of railPaths) { c.strokeStyle = '#857a70'; c.lineWidth = 5 + px1; linePath(c, r.xy, 1); c.stroke(); }
+    for (const p of bluePaths) { c.strokeStyle = '#8f857a'; c.lineWidth = 7 + px1; linePath(c, p.xy, 1); c.stroke(); }
+    if (detail && s > 0.9) {
+      // lane markings: yellow centre line on two-way roads, white lane and edge lines
+      c.lineCap = 'butt'; c.lineWidth = 0.16;
+      for (let k = 0; k < D.roads.length; k++) {
+        const r = D.roads[k], w = r[0]; if (w < 6 || !vis(roadBox[k])) continue;
+        const inf = D.ri[k], ow = inf && inf[1], lanes = (inf && inf[2]) || (w >= 16 ? 6 : w >= 13 ? 4 : 2);
+        c.setLineDash([]); c.strokeStyle = 'rgba(255,255,255,.85)';
+        if (w >= 10) { offLine(c, r, w / 2 - 0.5); c.stroke(); offLine(c, r, -(w / 2 - 0.5)); c.stroke(); }
+        c.strokeStyle = '#f0c02f';
+        if (!ow && w >= 10) { offLine(c, r, 0.2); c.stroke(); offLine(c, r, -0.2); c.stroke(); }
+        else if (!ow) { c.setLineDash([3, 3]); offLine(c, r, 0); c.stroke(); }
+        c.strokeStyle = 'rgba(255,255,255,.9)'; c.setLineDash([3, 5]);
+        if (ow) { const n = Math.max(1, Math.min(lanes, Math.round(w / 3.2))); for (let j = 1; j < n; j++) { offLine(c, r, -w / 2 + j * w / n); c.stroke(); } }
+        else if (w >= 10) { const per = Math.max(1, Math.min(Math.floor(lanes / 2), Math.round(w / 6.4))), half = w / 2; for (let j = 1; j < per; j++) { offLine(c, r, j * half / per); c.stroke(); offLine(c, r, -j * half / per); c.stroke(); } }
+      }
+      // zebra crossings from OSM crossing ways
+      c.setLineDash([0.5, 0.55]); c.strokeStyle = '#f4f4f1'; c.lineWidth = 3.4;
+      D.xw.forEach((a, i) => { if (vis(xwBox[i])) { polyPath(c, a, 1, 0, false); c.stroke(); } });
+      c.setLineDash([]); c.lineCap = 'round';
+    }
+    if (detail && s > 0.55) {
+      // road names along the longest straight stretch
+      const placed = [], fsz = Math.max(2.4, 15 * px1);
+      c.font = `700 ${fsz}px "Noto Sans KR", "Malgun Gothic", sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      for (let k = 0; k < D.roads.length; k++) {
+        const r = D.roads[k], inf = D.ri[k]; if (!inf || !inf[0] || r[0] < 5 || !vis(roadBox[k])) continue;
+        let bi = -1, bl = 0;
+        for (let i = 1; i + 3 < r.length; i += 2) { const l = Math.hypot(r[i + 2] - r[i], r[i + 3] - r[i + 1]); if (l > bl) { bl = l; bi = i; } }
+        const tw = c.measureText(inf[0]).width; if (bi < 0 || bl < tw * 1.15) continue;
+        const mx = (r[bi] + r[bi + 2]) / 2, my = (r[bi + 1] + r[bi + 3]) / 2;
+        if (mx < x0 || mx > x1 || my < y0 || my > y1) continue;
+        if (placed.some(p => Math.hypot(p[0] - mx, p[1] - my) < (p[2] === inf[0] ? 260 : fsz * 5))) continue;
+        placed.push([mx, my, inf[0]]);
+        let ang = Math.atan2(-(r[bi + 3] - r[bi + 1]), r[bi + 2] - r[bi]);
+        if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
+        c.save(); c.translate(mx - XMIN, YMAX - my); c.rotate(ang);
+        c.lineWidth = fsz * 0.24; c.strokeStyle = 'rgba(48,52,58,.9)'; c.strokeText(inf[0], 0, 0);
+        c.fillStyle = '#ffffff'; c.fillText(inf[0], 0, 0); c.restore();
+      }
+    }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  function paintGlow(c, x0, y0, x1, y1, Wp, Hp) {
+    const s = Wp / (x1 - x0), vis = b => b[2] >= x0 && b[0] <= x1 && b[3] >= y0 && b[1] <= y1;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#000'; c.fillRect(0, 0, Wp, Hp);
+    c.setTransform(s, 0, 0, s, -(x0 - XMIN) * s, -(YMAX - y1) * s); c.lineCap = c.lineJoin = 'round';
+    for (const k of roadOrder) { const r = D.roads[k]; if (r[0] < 4 || !vis(roadBox[k])) continue; c.strokeStyle = r[0] >= 10 ? '#ffc879' : '#a7763d'; c.lineWidth = Math.max(1 / s, r[0] * 0.9); polyPath(c, r, 1, 1, false); c.stroke(); }
+    c.setTransform(1, 0, 0, 1, 0, 0);
+  }
+  const TW = Math.min(4096, renderer.capabilities.maxTextureSize), TH = Math.round(H * TW / W);
+  const tc = mkCanvas(TW, TH);
+  paint(tc.getContext('2d'), XMIN, YMIN, XMAX, YMAX, TW, TH, false);
+  const tex = new THREE.CanvasTexture(tc);
+  tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const gc = mkCanvas(TW >> 1, TH >> 1);
+  paintGlow(gc.getContext('2d'), XMIN, YMIN, XMAX, YMAX, TW >> 1, TH >> 1);
+  const glow = new THREE.CanvasTexture(gc);
+  // close-up layer: repainted from the vector data around the view whenever the camera settles
+  const DS = Math.min(2048, renderer.capabilities.maxTextureSize);
+  const dcv = mkCanvas(DS, DS), dctx = dcv.getContext('2d'), dgv = mkCanvas(DS >> 1, DS >> 1), dgctx = dgv.getContext('2d');
+  const detTex = new THREE.CanvasTexture(dcv), detGlow = new THREE.CanvasTexture(dgv);
+  detTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const detU = {detMap: {value: detTex}, detGlow: {value: detGlow}, detRect: {value: new THREE.Vector4(0, 0, 1, 1)}, detOn: {value: 0}};
+  let detState = null;
+  refineView = orbit => {
+    const t = controls.target, dcam = camera.position.distanceTo(t);
+    if (dcam > 3400) { if (detState) { detState = null; detU.detOn.value = 0; setShadow(null); } return; }
+    const Rr = Math.min(1600, Math.max(110, dcam * (orbit ? 1.05 : 0.8)));
+    const fx = t.x - camera.position.x, fz = t.z - camera.position.z, fl = Math.hypot(fx, fz) || 1, fw = orbit ? 0 : 0.35;
+    const cx = t.x + fx / fl * Rr * fw, cy = -(t.z + fz / fl * Rr * fw);
+    if (detState && Math.hypot(cx - detState.cx, cy - detState.cy) < Rr * 0.18 && Math.abs(Rr / detState.R - 1) < 0.22) return;
+    detState = {cx, cy, R: Rr};
+    paint(dctx, cx - Rr, cy - Rr, cx + Rr, cy + Rr, DS, DS, true);
+    paintGlow(dgctx, cx - Rr, cy - Rr, cx + Rr, cy + Rr, DS >> 1, DS >> 1);
+    detTex.needsUpdate = true; detGlow.needsUpdate = true;
+    detU.detRect.value.set(cx - Rr, cy - Rr, cx + Rr, cy + Rr); detU.detOn.value = 1;
+    setShadow(cx, cy, Rr);
+  };
+
+  // terrain mesh
+  const pos = new Float32Array(N * 3), uv = new Float32Array(N * 2);
+  for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) {
+    const k = j * NX + i, x = XMIN + i * G, y = YMAX - j * G;
+    pos[k * 3] = x; pos[k * 3 + 1] = hgt[k] * VE; pos[k * 3 + 2] = -y;
+    uv[k * 2] = (x - XMIN) / W; uv[k * 2 + 1] = (y - YMIN) / H;
+  }
+  const idx = new Uint32Array((NX - 1) * (NY - 1) * 6); let qi = 0;
+  for (let j = 0; j < NY - 1; j++) for (let i = 0; i < NX - 1; i++) {
+    const a = j * NX + i, b = a + 1, cc = a + NX, d = cc + 1;
+    idx[qi++] = a; idx[qi++] = cc; idx[qi++] = b; idx[qi++] = b; idx[qi++] = cc; idx[qi++] = d;
+  }
+  const tg = new THREE.BufferGeometry();
+  tg.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  tg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  tg.setIndex(new THREE.BufferAttribute(idx, 1));
+  tg.computeVertexNormals();
+  mats.ground = lam({map: tex, emissiveMap: glow, emissive: 0xffffff, emissiveIntensity: 0});
+  const seasonU = {seasonTint: {value: new THREE.Color(1, 1, 1)}, seasonAmt: {value: 0}};
+  mats.ground.onBeforeCompile = sh => {
+    Object.assign(sh.uniforms, detU, seasonU);
+    sh.vertexShader = 'varying vec2 vWXY;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vWXY = vec2(position.x, -position.z);');
+    sh.fragmentShader = 'uniform vec3 seasonTint;\nuniform float seasonAmt;\nuniform sampler2D detMap;\nuniform sampler2D detGlow;\nuniform vec4 detRect;\nuniform float detOn;\nvarying vec2 vWXY;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+  vec2 dUv = (vWXY - detRect.xy) / (detRect.zw - detRect.xy);
+  float dW = detOn * smoothstep(0.0, 0.06, min(min(dUv.x, 1.0 - dUv.x), min(dUv.y, 1.0 - dUv.y)));
+  diffuseColor.rgb = mix(diffuseColor.rgb, texture2D(detMap, dUv).rgb, dW);
+  float gGreen = smoothstep(0.0, 0.05, diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * seasonAmt;
+  diffuseColor.rgb = mix(diffuseColor.rgb, seasonTint * (0.45 + 0.9 * dot(diffuseColor.rgb, vec3(0.3333))), gGreen);`)
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+  totalEmissiveRadiance = mix(totalEmissiveRadiance, emissive * texture2D(detGlow, dUv).rgb, dW);`);
+  };
+  const ground = new THREE.Mesh(tg, mats.ground);
+  ground.receiveShadow = true; ground.castShadow = true;
+  scene.add(ground);
+
+  mats.water = new THREE.MeshPhongMaterial({color: 0x1c86c2, transparent: true, opacity: 0.38, shininess: 110, specular: 0xbfe6ff, depthWrite: false});
+  const wg = new THREE.PlaneGeometry(W, H); wg.rotateX(-Math.PI / 2);
+  const water = new THREE.Mesh(wg, mats.water); water.position.y = 0.2; water.renderOrder = 2; water.receiveShadow = true;
+  scene.add(water);
+
+  // board sides, plinth, brass plate
+  const soil = [], soilC = [], wat = [];
+  const edges = [
+    Array.from({length: NX}, (_, i) => (NY - 1) * NX + i), Array.from({length: NX}, (_, i) => i),
+    Array.from({length: NY}, (_, j) => j * NX), Array.from({length: NY}, (_, j) => j * NX + NX - 1)];
+  const cTop = new THREE.Color('#7a5638'), cMid = new THREE.Color('#b08458'), cBot = new THREE.Color('#6a4c34');
+  for (const e of edges) for (let t = 0; t < e.length - 1; t++) {
+    const a = e[t], b = e[t + 1];
+    const ax = pos[a * 3], az = pos[a * 3 + 2], ay = pos[a * 3 + 1], bx = pos[b * 3], bz = pos[b * 3 + 2], by = pos[b * 3 + 1];
+    soil.push(ax, ay, az, bx, by, bz, bx, BASE, bz, ax, ay, az, bx, BASE, bz, ax, BASE, az);
+    for (const v of [0, 1, 2, 0, 2, 3]) { const yy = [ay, by, BASE, BASE][v]; const cl = yy > -8 ? cTop : (yy > BASE + 1 ? cMid : cBot); soilC.push(cl.r, cl.g, cl.b); }
+    if (ay < 0 || by < 0) wat.push(ax, 0.2, az, bx, 0.2, bz, bx, Math.min(by, 0), bz, ax, 0.2, az, bx, Math.min(by, 0), bz, ax, Math.min(ay, 0), az);
+  }
+  const sg = new THREE.BufferGeometry();
+  sg.setAttribute('position', new THREE.Float32BufferAttribute(soil, 3));
+  sg.setAttribute('color', new THREE.Float32BufferAttribute(soilC, 3));
+  sg.computeVertexNormals();
+  const strata = mkCanvas(2, 64), stx = strata.getContext('2d');
+  ['#8d6a49', '#a47b52', '#b98f61', '#9c7650', '#c29a6b', '#8a6748', '#a98159', '#7d5d40'].forEach((cl, i) => { stx.fillStyle = cl; stx.fillRect(0, i * 8, 2, 8); });
+  const stex = new THREE.CanvasTexture(strata); stex.wrapS = stex.wrapT = THREE.RepeatWrapping;
+  const suv = []; for (let i = 0; i < soil.length; i += 3) suv.push(0.5, (soil[i + 1] - BASE) / 60);
+  sg.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2));
+  scene.add(new THREE.Mesh(sg, lam({vertexColors: true, map: stex, side: THREE.DoubleSide})));
+  const wsg = new THREE.BufferGeometry(); wsg.setAttribute('position', new THREE.Float32BufferAttribute(wat, 3)); wsg.computeVertexNormals();
+  mats.wside = lam({color: 0x2a8fc8, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false});
+  const ws = new THREE.Mesh(wsg, mats.wside); ws.renderOrder = 3; scene.add(ws);
+  const pl = new THREE.Mesh(new THREE.BoxGeometry(W + 110, 70, H + 110), lam({color: 0x5a3b26}));
+  pl.position.y = BASE - 35; pl.receiveShadow = true; scene.add(pl);
+  const plc = mkCanvas(1024, 160), px = plc.getContext('2d');
+  const grd = px.createLinearGradient(0, 0, 0, 160); grd.addColorStop(0, '#e9cf8c'); grd.addColorStop(1, '#b8924a');
+  px.fillStyle = grd; px.fillRect(0, 0, 1024, 160);
+  px.strokeStyle = '#7b5d25'; px.lineWidth = 6; px.strokeRect(10, 10, 1004, 140);
+  px.fillStyle = '#3d2a0c'; px.textAlign = 'center'; px.textBaseline = 'middle';
+  px.font = '64px "Do Hyeon", "Noto Sans KR", sans-serif'; px.fillText('해운대 · HAEUNDAE, BUSAN', 512, 84);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1100, 172), lam({map: new THREE.CanvasTexture(plc)}));
+  plate.position.set(0, BASE - 35, H / 2 + 56); scene.add(plate);
+
+  // buildings: facade textures chosen by building type, floor-aligned windows, roofs and rooftop equipment
+  status('건물을 세우는 중…'); await frame();
+  const gmin = ring => { let m = Infinity; for (const [x, y] of ring) m = Math.min(m, hAt(x, y)); return Math.max(m, 0.6); };
+  const va = new THREE.Vector3(), vb = new THREE.Vector3();
+  const STY = {apt: {fl: 2.9, bay: 3.2}, glass: {fl: 3.8, bay: 2.6}, grid: {fl: 3.4, bay: 3.2}, villa: {fl: 2.9, bay: 3.4}, store: {fl: 4.2, bay: 4.2}, park: {fl: 3.0, bay: 7}, plain: {fl: 3.2, bay: 4}};
+  function facadeTex(kind) {
+    const SZ = 512, cs = 64, cv = mkCanvas(SZ, SZ), x = cv.getContext('2d'), ev = mkCanvas(256, 256), ex = ev.getContext('2d');
+    ex.fillStyle = '#000'; ex.fillRect(0, 0, 256, 256); x.fillStyle = '#fff'; x.fillRect(0, 0, SZ, SZ);
+    const Rc = (X, Y, w, h, col) => { x.fillStyle = col; x.fillRect(X, Y, w, h); };
+    const Ec = (X, Y, w, h, col) => { ex.fillStyle = col; ex.fillRect(X / 2, Y / 2, w / 2, h / 2); };
+    const warm = ['#ffd79a', '#ffc977', '#ffe7bf', '#f6b860'], cool = ['#dfe9ff', '#cfe0ff', '#f2f5ff'], pk = a => a[Math.floor(rnd() * a.length)];
+    for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
+      const X = i * cs, Y = j * cs;
+      if (kind === 'apt') {
+        if (i % 4 === 3) { Rc(X, Y, cs, cs, '#ecebe6'); Rc(X + cs * 0.36, Y + cs * 0.3, cs * 0.28, cs * 0.34, '#8a9aa6'); continue; }
+        const g = x.createLinearGradient(0, Y + cs * 0.16, 0, Y + cs * 0.8); g.addColorStop(0, '#a9bccb'); g.addColorStop(1, '#6f8696');
+        x.fillStyle = g; x.fillRect(X + 1, Y + cs * 0.16, cs - 2, cs * 0.64);
+        Rc(X + 1, Y + cs * 0.56, cs - 2, 2, '#e3eaee'); Rc(X + cs * 0.5 - 1, Y + cs * 0.16, 2, cs * 0.4, '#c9d3da'); Rc(X, Y + cs * 0.8, cs, cs * 0.06, '#dedcd5');
+        if (rnd() < 0.38) Ec(X + 1, Y + cs * 0.16, cs - 2, cs * 0.4, pk(warm));
+      } else if (kind === 'glass') {
+        const g = x.createLinearGradient(0, Y, 0, Y + cs); g.addColorStop(0, '#b7c9d8'); g.addColorStop(1, '#7f97ab');
+        x.fillStyle = g; x.fillRect(X, Y, cs, cs); Rc(X, Y + cs * 0.84, cs, cs * 0.16, '#5f7487'); Rc(X, Y, 3, cs, '#dbe4ea');
+        if (rnd() < 0.32) Ec(X + 3, Y, cs - 3, cs * 0.84, pk(cool));
+      } else if (kind === 'grid') {
+        Rc(X, Y, cs, cs, '#f1efea'); Rc(X + cs * 0.14, Y + cs * 0.22, cs * 0.72, cs * 0.5, '#ffffff'); Rc(X + cs * 0.17, Y + cs * 0.25, cs * 0.66, cs * 0.44, '#74889a');
+        Rc(X + cs * 0.5 - 1, Y + cs * 0.25, 2, cs * 0.44, '#e8edf0'); Rc(X, Y + cs * 0.9, cs, 2, '#dcd8cf');
+        if (rnd() < 0.3) Ec(X + cs * 0.17, Y + cs * 0.25, cs * 0.66, cs * 0.44, rnd() < 0.5 ? pk(warm) : pk(cool));
+      } else if (kind === 'villa') {
+        for (let k = 0; k < cs; k += 6) Rc(X, Y + k, cs, 1, 'rgba(0,0,0,.05)');
+        const w = rnd() < 0.3 ? 0.6 : 0.36;
+        Rc(X + cs * (0.5 - w / 2) - 3, Y + cs * 0.27, cs * w + 6, cs * 0.42, '#f6f4ef'); Rc(X + cs * (0.5 - w / 2), Y + cs * 0.3, cs * w, cs * 0.36, '#6d808d');
+        if (rnd() < 0.42) Ec(X + cs * (0.5 - w / 2), Y + cs * 0.3, cs * w, cs * 0.36, pk(warm));
+      } else if (kind === 'store') {
+        Rc(X, Y, cs, cs * 0.26, '#e7e4de');
+        const g = x.createLinearGradient(0, Y + cs * 0.26, 0, Y + cs); g.addColorStop(0, '#a3b6c4'); g.addColorStop(1, '#6e8494');
+        x.fillStyle = g; x.fillRect(X, Y + cs * 0.26, cs, cs * 0.74); Rc(X, Y + cs * 0.26, 4, cs * 0.74, '#3c434a'); Rc(X, Y + cs * 0.26, cs, 3, '#3c434a');
+        if (rnd() < 0.75) Ec(X + 4, Y + cs * 0.3, cs - 4, cs * 0.7, pk(warm));
+      } else if (kind === 'park') {
+        Rc(X, Y, cs, cs, '#dcdad5'); Rc(X, Y + cs * 0.3, cs, cs * 0.48, '#4c5359'); Rc(X + cs * 0.48, Y + cs * 0.3, 4, cs * 0.48, '#c9c6c0');
+        if (rnd() < 0.6) Ec(X, Y + cs * 0.3, cs, cs * 0.48, '#6b6450');
+      }
+    }
+    const t = new THREE.CanvasTexture(cv), te = new THREE.CanvasTexture(ev);
+    for (const q of [t, te]) { q.wrapS = q.wrapT = THREE.RepeatWrapping; q.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); }
+    return [t, te];
+  }
+  const facMats = {};
+  for (const k of Object.keys(STY)) {
+    if (k === 'plain') { facMats[k] = lam({vertexColors: true}); continue; }
+    const [t, te] = facadeTex(k);
+    facMats[k] = k === 'glass'
+      ? new THREE.MeshPhongMaterial({vertexColors: true, map: t, emissiveMap: te, emissive: 0xffffff, emissiveIntensity: 0, shininess: 70, specular: 0x52606c})
+      : lam({vertexColors: true, map: t, emissiveMap: te, emissive: 0xffffff, emissiveIntensity: 0});
+  }
+  mats.fac = Object.values(facMats).filter(m => m.emissiveMap);
+  const WB = {}; for (const k of Object.keys(STY)) WB[k] = {P: [], N: [], C: [], U: []};
+  const RF = {P: [], N: [], C: []}, GB = new Builder();
+  function wtri(o, a, b, c3, n, cl, ua, ub, uc) {
+    va.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); vb.set(c3[0] - a[0], c3[1] - a[1], c3[2] - a[2]); va.cross(vb);
+    if (va.x * n[0] + va.y * n[1] + va.z * n[2] < 0) { [b, c3] = [c3, b]; [ub, uc] = [uc, ub]; }
+    o.P.push(...a, ...b, ...c3); for (let i = 0; i < 3; i++) { o.N.push(...n); o.C.push(cl.r, cl.g, cl.b); } o.U.push(...ua, ...ub, ...uc);
+  }
+  // walls with a whole number of window bays per wall, so windows meet the corners cleanly
+  function walls(ring, y0, y1, kind, col, vbase, uo, vo) {
+    const st = STY[kind], o = WB[kind], fv = 1 / (st.fl * VE * 8), v0 = (y0 - vbase) * fv + vo, v1 = (y1 - vbase) * fv + vo;
+    let su = uo * 8;
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+      if (len < 0.01) continue;
+      const n = [dy / len, 0, dx / len], cl = col.clone().multiplyScalar(0.93 + 0.07 * n[2]), nb = Math.max(1, Math.round(len / st.bay));
+      const u0 = su / 8, u1 = (su + nb) / 8; su += nb;
+      wtri(o, [ax, y0, -ay], [bx, y0, -by], [bx, y1, -by], n, cl, [u0, v0], [u1, v0], [u1, v1]);
+      wtri(o, [ax, y0, -ay], [bx, y1, -by], [ax, y1, -ay], n, cl, [u0, v0], [u1, v1], [u0, v1]);
+    }
+  }
+  function roofTri(a, b, c3, cl) {
+    va.set(b[0] - a[0], b[1] - a[1], b[2] - a[2]); vb.set(c3[0] - a[0], c3[1] - a[1], c3[2] - a[2]); va.cross(vb);
+    if (va.y < 0) { [b, c3] = [c3, b]; va.negate(); }
+    va.normalize(); RF.P.push(...a, ...b, ...c3); for (let i = 0; i < 3; i++) { RF.N.push(va.x, va.y, va.z); RF.C.push(cl.r, cl.g, cl.b); }
+  }
+  function flatRoof(ring, y, cl) {
+    let faces = [];
+    try { faces = THREE.ShapeUtils.triangulateShape(ring.map(([x, yy]) => new THREE.Vector2(x, yy)), []); } catch (e) { faces = []; }
+    for (const f of faces) roofTri(...f.map(k => [ring[k][0], y, -ring[k][1]]), cl);
+  }
+  // minimum-area bounding rectangle; u is the long axis
+  function obb(ring) {
+    let best = null;
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], l = Math.hypot(bx - ax, by - ay); if (l < 0.5) continue;
+      const ux = (bx - ax) / l, uy = (by - ay) / l; let a0 = 1e9, a1 = -1e9, b0 = 1e9, b1 = -1e9;
+      for (const [x, y] of ring) { const a = x * ux + y * uy, b = -x * uy + y * ux; a0 = Math.min(a0, a); a1 = Math.max(a1, a); b0 = Math.min(b0, b); b1 = Math.max(b1, b); }
+      const ar = (a1 - a0) * (b1 - b0); if (!best || ar < best.ar) best = {ar, ux, uy, a0, a1, b0, b1};
+    }
+    if (!best) { const [cx, cy] = cen(ring); return {cx, cy, ux: 1, uy: 0, L: 1, W: 1, ar: 1}; }
+    const am = (best.a0 + best.a1) / 2, bm = (best.b0 + best.b1) / 2, cx = am * best.ux - bm * best.uy, cy = am * best.uy + bm * best.ux;
+    const La = best.a1 - best.a0, Wb = best.b1 - best.b0;
+    return La >= Wb ? {cx, cy, ux: best.ux, uy: best.uy, L: La, W: Wb, ar: best.ar} : {cx, cy, ux: -best.uy, uy: best.ux, L: Wb, W: La, ar: best.ar};
+  }
+  function hipRoof(o, y, col, ov, pitch) {
+    const Lh = o.L / 2 + ov, Wh = o.W / 2 + ov, rl = Math.max(0, Lh - Wh), rh = Wh * pitch * VE;
+    const Pw = (s, t, yy) => [o.cx + s * o.ux - t * o.uy, yy, -(o.cy + s * o.uy + t * o.ux)];
+    const a = Pw(-Lh, -Wh, y), b = Pw(Lh, -Wh, y), cc = Pw(Lh, Wh, y), d = Pw(-Lh, Wh, y), r0 = Pw(-rl, 0, y + rh), r1 = Pw(rl, 0, y + rh), cl = new THREE.Color(col);
+    roofTri(a, b, r1, cl); roofTri(a, r1, r0, cl); roofTri(cc, d, r0, cl); roofTri(cc, r0, r1, cl); roofTri(b, cc, r1, cl); roofTri(d, a, r0, cl);
+  }
+  // nearest road (vehicle roads only) through a coarse grid
+  const RGc = 40, RG = new Map();
+  D.roads.forEach(r => {
+    if (r[0] < 4) return;
+    for (let i = 1; i + 3 < r.length; i += 2) {
+      const ax = r[i], ay = r[i + 1], bx = r[i + 2], by = r[i + 3];
+      for (let gx = Math.floor(Math.min(ax, bx) / RGc); gx <= Math.floor(Math.max(ax, bx) / RGc); gx++)
+        for (let gy = Math.floor(Math.min(ay, by) / RGc); gy <= Math.floor(Math.max(ay, by) / RGc); gy++) {
+          const k = gx * 100000 + gy; if (!RG.has(k)) RG.set(k, []); RG.get(k).push([ax, ay, bx, by, r[0]]);
+        }
+    }
+  });
+  function nearRoad(x, y) {
+    const gx = Math.floor(x / RGc), gy = Math.floor(y / RGc); let best = null, bd = 1e9;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const s of RG.get((gx + i) * 100000 + gy + j) || []) {
+      const dx = s[2] - s[0], dy = s[3] - s[1], l2 = dx * dx + dy * dy || 1, tt = Math.max(0, Math.min(1, ((x - s[0]) * dx + (y - s[1]) * dy) / l2));
+      const qx = s[0] + dx * tt, qy = s[1] + dy * tt, d = Math.hypot(x - qx, y - qy) - s[4] / 2;
+      if (d < bd) { bd = d; best = {d, x: qx, y: qy, w: s[4]}; }
+    }
+    return best;
+  }
+  // shops and facilities from OpenStreetMap, matched to the building they sit in
+  const RINGS = D.bld.map(b => pts(b.slice(4)));
+  const BGc = 60, BGm = new Map();
+  D.bld.forEach((b, k) => {
+    const bb = bbox(b, 4);
+    for (let gx = Math.floor(bb[0] / BGc); gx <= Math.floor(bb[2] / BGc); gx++) for (let gy = Math.floor(bb[1] / BGc); gy <= Math.floor(bb[3] / BGc); gy++) {
+      const key = gx * 100000 + gy; if (!BGm.has(key)) BGm.set(key, []); BGm.get(key).push(k);
+    }
+  });
+  function bldAt(x, y) {
+    let best = -1, bd = 14;
+    for (const k of BGm.get(Math.floor(x / BGc) * 100000 + Math.floor(y / BGc)) || []) {
+      const b = D.bld[k]; if (b[1] > 0 || b[3] === 10 || b[3] === 9) continue;
+      const r = RINGS[k]; if (pip([x, y], r)) return k;
+      for (let i = 0; i < r.length; i++) {
+        const [ax, ay] = r[i], [bx, by] = r[(i + 1) % r.length], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+        const tt = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)), d = Math.hypot(x - ax - dx * tt, y - ay - dy * tt);
+        if (d < bd) { bd = d; best = k; }
+      }
+    }
+    return best;
+  }
+  const GROUND = new Set(['food', 'cafe', 'bar', 'conv', 'mart', 'bank', 'fuel', 'shop']);
+  const poiBy = new Map();
+  for (const p of D.poi) { const k = bldAt(p[0], p[1]); if (k >= 0) { if (!poiBy.has(k)) poiBy.set(k, []); poiBy.get(k).push(p); } }
+  const IDS = {421026813: ['#e4d9c4', 'plain'], 421026814: ['#e4d9c4', 'plain'], 396366119: ['#cde8de', 'glass'], 471302264: ['#cde8de', 'glass'], 308672919: ['#cde8de', 'glass'],
+    458811967: ['#d7ebe5', 'glass'], 458811965: ['#e8e4db', 'grid'], 780727742: ['#e4ecf3', 'glass'], 789212890: ['#e9f0f5', 'glass'], 842313393: ['#e9f0f5', 'glass'],
+    569696779: ['#eceff1', 'glass'], 569696778: ['#e6eaed', 'glass']};
+  const PAL = {apt: ['#ffffff', '#f7f4ec', '#eef0f2', '#f4eee4', '#e9e6de', '#eef3ef', '#f6ebe0'], glass: ['#e8f0f6', '#dde8ef', '#eef3f6', '#d8e3eb', '#e3ecef'],
+    grid: ['#f4f2ec', '#e8e3d9', '#dfe4e7', '#efe8dc', '#e6e6e3'], villa: ['#c07a5e', '#a86a50', '#e9dcc4', '#dcd7cd', '#f3f1ea', '#d8c19c', '#b98a6a', '#eae5da'],
+    store: ['#ffffff'], park: ['#ffffff'], plain: ['#e8e4dc', '#dcd8d0']};
+  const ROOFC = {apt: ['#d6d6d2', '#c9cccd'], glass: ['#b8c2ca', '#c4ccd2'], grid: ['#7fa88f', '#c8c3b8', '#b9c2c7'], villa: ['#78a48a', '#86ad94', '#c8c2b6', '#a9b3b8'],
+    park: ['#9fa3a6'], plain: ['#cfcac1'], store: ['#c8c3b8']};
+  const pickH = (a, h) => a[Math.floor(h * a.length)];
+  function styleOf(t, h, r) {
+    switch (t) {
+      case 1: return h >= 16 ? 'apt' : 'villa';
+      case 2: case 7: return 'villa';
+      case 3: return h >= 40 ? 'glass' : 'grid';
+      case 4: return h >= 30 ? 'glass' : 'grid';
+      case 5: return h >= 40 ? (r < 0.5 ? 'glass' : 'apt') : 'grid';
+      case 6: return 'grid';
+      case 8: case 10: return 'plain';
+      case 9: return h >= 8 ? 'park' : 'plain';
+      default: return h >= 60 ? (r < 0.55 ? 'glass' : 'apt') : h >= 20 ? (r < 0.5 ? 'grid' : r < 0.8 ? 'apt' : 'glass') : (r < 0.6 ? 'villa' : 'grid');
+    }
+  }
+  const storeH = 4.2 * VE, upH = 3.2 * VE, storeCol = new THREE.Color('#ffffff');
+  const BI = [];
+  D.bld.forEach((b, k) => {
+    const h = b[0], mh = b[1], id = Math.abs(b[2]), t = b[3], ring = RINGS[k];
+    if (ring.length < 3) return;
+    const gm = gmin(ring), base = gm * VE, y0 = mh > 0 ? (gm + mh) * VE : base - 2, y1 = (gm + h) * VE;
+    let ar = 0; for (let i = 0; i < ring.length; i++) { const [x1, yy1] = ring[i], [x2, yy2] = ring[(i + 1) % ring.length]; ar += x1 * yy2 - x2 * yy1; }
+    ar = Math.abs(ar) / 2;
+    const [cx, cy] = cen(ring), ov = IDS[id];
+    let kind = ov ? ov[1] : styleOf(t, h, hash(id + 7));
+    if (mh > 0 && h - mh < 3) kind = 'plain';
+    const col = new THREE.Color(ov ? ov[0] : pickH(PAL[kind], hash(id + 3)));
+    const uo = Math.floor(hash(id + 13) * 8) / 8, vo = Math.floor(hash(id + 17) * 8) / 8;
+    const list = poiBy.get(k);
+    let store = false;
+    if (mh === 0 && h >= 4 && (kind === 'grid' || kind === 'villa') && t !== 6 && t !== 7) {
+      if (t === 3 || (list && list.some(p => GROUND.has(p[2])))) store = true;
+      else if (t === 0 && h < 26) { const rd = nearRoad(cx, cy); store = !!rd && rd.d < Math.sqrt(ar) * 0.5 + 6 && (rd.w >= 6 || hash(id + 31) < 0.8); }
+    }
+    if (store) {
+      const top = Math.min(y1, base + storeH);
+      walls(ring, y0, top, 'store', storeCol, base, uo, 0);
+      if (y1 > top + 0.5) walls(ring, top, y1, kind, col, top, uo, vo);
+    } else walls(ring, y0, y1, kind, col, base, uo, vo);
+    const rc = new THREE.Color(ov ? ov[0] : pickH(ROOFC[kind], hash(id + 5))).multiplyScalar(ov ? 0.92 : 1);
+    let pitched = false;
+    if ((t === 2 || t === 8) && ar < 900) {
+      const o = obb(ring);
+      if (ar / (o.L * o.W) > 0.72) { hipRoof(o, y1, t === 8 ? '#4a4f56' : pickH(['#a4553d', '#5a7393', '#6c8a63', '#7b7f86'], hash(id + 9)), t === 8 ? 1.0 : 0.4, t === 8 ? 0.55 : 0.45); pitched = true; }
+    }
+    if (!pitched) flatRoof(ring, y1, rc);
+    if (!pitched && kind !== 'plain' && ar > 50 && mh === 0) {
+      const o = obb(ring), yaw = Math.atan2(o.uy, o.ux), gcol = col.clone().multiplyScalar(0.9);
+      if (h >= 16 && (kind === 'apt' || kind === 'grid')) {
+        const n = Math.max(1, Math.round(o.L / 28));
+        for (let q = 0; q < n; q++) {
+          const s = (q + 0.5) / n - 0.5, qx = o.cx + o.ux * s * o.L, qy = o.cy + o.uy * s * o.L;
+          if (pip([qx, qy], ring)) GB.add(new THREE.BoxGeometry(Math.min(8, o.L / n * 0.4), 3.4 * VE, Math.min(o.W * 0.55, 7)), gcol, mat4(qx, y1 + 1.7 * VE, -qy, yaw));
+        }
+      } else if (kind === 'glass' && h >= 30) {
+        const inset = ring.map(([x, y]) => [cx + (x - cx) * 0.72, cy + (y - cy) * 0.72]);
+        walls(inset, y1, y1 + 3.5 * VE, 'glass', col, y1, uo, vo); flatRoof(inset, y1 + 3.5 * VE, rc);
+      } else if (h < 16 && o.L > 6 && o.W > 5) {
+        const v = ring[Math.floor(hash(id + 21) * ring.length)], hx = v[0] * 0.55 + o.cx * 0.45, hy = v[1] * 0.55 + o.cy * 0.45;
+        if (pip([hx, hy], ring)) GB.add(new THREE.BoxGeometry(2.8, 2.5 * VE, 2.6), gcol, mat4(hx, y1 + 1.25 * VE, -hy, yaw));
+        const tx = o.cx * 0.7 + v[0] * 0.3 - o.ux * 2, ty = o.cy * 0.7 + v[1] * 0.3 - o.uy * 2;
+        if (hash(id + 23) < 0.6 && pip([tx, ty], ring)) GB.add(new THREE.CylinderGeometry(0.85, 0.85, 1.7 * VE, 10), pickH(['#3b78c2', '#c9ced3', '#e8e8e4'], hash(id + 25)), mat4(tx, y1 + 0.85 * VE + 0.3, -ty));
+      }
+    }
+    BI.push({k, id, t, h, kind, ring, base, y1, store, cx, cy, ar});
+  });
+  const conc = new THREE.Color('#d8d4cb');
+  for (const a of D.areas) if (a[0] === 'breakwater' || a[0] === 'pier') {
+    let ring = pts(a.slice(1)); if (ring.length < 3) continue;
+    let sa = 0; for (let i = 0; i < ring.length; i++) { const [x1, y1] = ring[i], [x2, y2] = ring[(i + 1) % ring.length]; sa += x1 * y2 - x2 * y1; }
+    if (sa < 0) ring = ring.reverse();
+    const top = (a[0] === 'breakwater' ? 3.5 : 2.2) * VE;
+    walls(ring, -6 * VE, top, 'plain', conc, 0, 0, 0); flatRoof(ring, top, conc);
+  }
+  for (const k of Object.keys(WB)) {
+    const o = WB[k]; if (!o.P.length) continue;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(o.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.N, 3));
+    g.setAttribute('color', new THREE.Float32BufferAttribute(o.C, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(o.U, 2));
+    const m = new THREE.Mesh(g, facMats[k]); m.castShadow = m.receiveShadow = true; scene.add(m);
+  }
+  {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(RF.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(RF.N, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(RF.C, 3));
+    const m = new THREE.Mesh(g, lam({vertexColors: true, side: THREE.DoubleSide})); m.castShadow = m.receiveShadow = true; scene.add(m);
+  }
+  if (GB.P.length) scene.add(GB.mesh(lam({vertexColors: true})));
+
+  // signs: real shop and facility names from OpenStreetMap on the facade that faces the road,
+  // apartment block numbers on the end walls, building names near the roofline, red crosses on churches
+  status('간판을 다는 중…'); await frame();
+  const SF = '"Do Hyeon", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif';
+  {
+    let all = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+    for (const p of D.poi) all += p[3];
+    for (const k in D.bn) all += D.bn[k];
+    let rn = ''; for (const k in D.ri) rn += D.ri[k][0];
+    try { await Promise.race([Promise.all([document.fonts.load('32px "Do Hyeon"', all), document.fonts.load('700 16px "Noto Sans KR"', rn + all)]), new Promise(r => setTimeout(r, 6000))]); } catch (e) {}
+  }
+  const CW = 256, CH = 48, AP = 2048, COLS = AP / CW, ROWS = Math.floor(AP / CH), pages = [], cellCache = new Map();
+  let slotN = 0;
+  function cell(key, draw) {
+    if (cellCache.has(key)) return cellCache.get(key);
+    const p = Math.floor(slotN / (COLS * ROWS)), q = slotN % (COLS * ROWS); slotN++;
+    while (pages.length <= p) { const cv = mkCanvas(AP, AP); pages.push({cv, x: cv.getContext('2d')}); }
+    const X = (q % COLS) * CW, Y = Math.floor(q / COLS) * CH, x = pages[p].x;
+    x.save(); x.beginPath(); x.rect(X, Y, CW, CH); x.clip(); x.translate(X, Y);
+    const used = draw(x);
+    x.restore();
+    const r = {p, u0: (X + 0.5) / AP, u1: (X + used - 0.5) / AP, v0: 1 - (Y + CH - 0.5) / AP, v1: 1 - (Y + 0.5) / AP, asp: used / CH};
+    cellCache.set(key, r); return r;
+  }
+  const fitFont = (x, text, fs, maxW) => { x.font = `${fs}px ${SF}`; let tw = x.measureText(text).width; if (tw > maxW) { fs = Math.max(15, fs * maxW / tw); x.font = `${fs}px ${SF}`; tw = x.measureText(text).width; } return Math.min(tw, maxW); };
+  const boardCell = (text, bg, fg) => cell('b|' + text + bg + fg, x => {
+    const tw = fitFont(x, text, 32, CW - 22), used = Math.min(CW, Math.max(CH * 1.8, tw + 22));
+    x.fillStyle = bg; x.fillRect(0, 0, used, CH); x.fillStyle = fg; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text, used / 2, CH / 2 + 2, used - 14); return used;
+  });
+  const letterCell = (text, fg, stroke) => cell('l|' + text + fg + stroke, x => {
+    const tw = fitFont(x, text, 40, CW - 12), used = Math.min(CW, tw + 12);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    if (stroke) { x.lineWidth = 6; x.lineJoin = 'round'; x.strokeStyle = stroke; x.strokeText(text, used / 2, CH / 2 + 2, used - 8); }
+    x.fillStyle = fg; x.fillText(text, used / 2, CH / 2 + 2, used - 8); return used;
+  });
+  const DECO = [['#c8102e', '#ffffff'], ['#1f3b73', '#ffffff'], ['#f6c400', '#3b2412'], ['#ffffff', '#1f2937'], ['#0a7d3c', '#ffffff'], ['#e85d04', '#ffffff'],
+    ['#0369a1', '#ffffff'], ['#ffffff', '#b5121b'], ['#3e2723', '#f5e6c8'], ['#6c2c91', '#ffffff'], ['#111827', '#f5d48b'], ['#ffffff', '#0f5fa6']];
+  const decoCell = k => cell('d|' + k, x => {
+    const [bg, fg] = DECO[k], used = 120 + (k % 4) * 30;
+    x.fillStyle = bg; x.fillRect(0, 0, used, CH); x.fillStyle = fg;
+    x.beginPath(); x.arc(used * 0.13, CH / 2, CH * 0.24, 0, Math.PI * 2); x.fill();
+    x.fillRect(used * 0.27, CH * 0.33, used * 0.62, CH * 0.34); return used;
+  });
+  const BRAND = [[/스타벅스|starbucks/i, '#00704a', '#ffffff'], [/gs ?25/i, '#00a6e0', '#ffffff'], [/^cu$|^cu\s|씨유/i, '#6c2c91', '#c6e03b'], [/7-eleven|세븐일레븐/i, '#ffffff', '#00843d'],
+    [/이마트24|emart24/i, '#ffffff', '#3a3a3a'], [/파리바게(뜨|트)|paris baguette/i, '#0b2d5b', '#ffffff'], [/뚜레쥬르/i, '#ffffff', '#00693e'], [/이디야|ediya/i, '#1c2f5a', '#ffffff'],
+    [/투썸|twosome/i, '#c8102e', '#ffffff'], [/맥도날드|mcdonald/i, '#da291c', '#ffc72c'], [/롯데리아|lotteria/i, '#e2001a', '#ffffff'], [/버거킹|burger king/i, '#f5ebdc', '#d62300'],
+    [/메가.?커피|mega ?coffee|mgc/i, '#ffd400', '#3b2a1a'], [/빽다방/i, '#ffe500', '#1d3c8f'], [/올리브영|olive young/i, '#ffffff', '#87b833'], [/다이소|daiso/i, '#e60012', '#ffffff'],
+    [/국민은행|\bkb\b/i, '#ffbc00', '#4f4b45'], [/신한/i, '#0046ff', '#ffffff'], [/우리은행/i, '#0067ac', '#ffffff'], [/하나은행|\bkeb\b/i, '#008485', '#ffffff'],
+    [/농협|\bnh\b/i, '#ffffff', '#00a651'], [/부산은행|\bbnk\b/i, '#e60028', '#ffffff'], [/기업은행|\bibk\b/i, '#00479b', '#ffffff'], [/sc ?제일|standard chartered/i, '#0473ea', '#ffffff'],
+    [/씨티|citi/i, '#003b70', '#ffffff'], [/우체국/i, '#e60012', '#ffffff'], [/cgv/i, '#e71a0f', '#ffffff'], [/롯데시네마/i, '#ed1c24', '#ffffff'],
+    [/교보문고/i, '#3d5a3c', '#ffffff'], [/홈플러스/i, '#e11931', '#ffffff'], [/이마트|emart/i, '#ffd400', '#2b2b2b']];
+  const CATC = {food: [['#c8102e', '#ffffff'], ['#f6c400', '#3b2412'], ['#1f3b73', '#ffffff'], ['#e85d04', '#ffffff'], ['#ffffff', '#b5121b'], ['#2d6a4f', '#ffffff']],
+    cafe: [['#3e2723', '#f5e6c8'], ['#ffffff', '#2b2b2b'], ['#14532d', '#ffffff'], ['#1f2937', '#f5d48b']], bar: [['#1a1a2e', '#ff5c8a'], ['#2b1055', '#ffd166']],
+    conv: [['#0a7d3c', '#ffffff']], mart: [['#ffffff', '#d71920'], ['#0a7d3c', '#ffffff']], bank: [['#0b4ea2', '#ffffff']],
+    med: [['#ffffff', '#00843d'], ['#0f5fa6', '#ffffff'], ['#ffffff', '#1565c0']], hotel: [['#111827', '#f5d48b'], ['#ffffff', '#7a1f2b']],
+    motel: [['#3b0a45', '#ff9ad5'], ['#111827', '#7ee8fa']], edu: [['#ffffff', '#1e3a8a'], ['#fef3c7', '#92400e']], gov: [['#ffffff', '#0f3e7a']],
+    fuel: [['#ffffff', '#e4002b']], church: [['#ffffff', '#7a1f2b']], temple: [['#5b2c1a', '#f5d48b']],
+    shop: [['#ffffff', '#222222'], ['#1f2937', '#ffffff'], ['#b91c1c', '#ffffff'], ['#facc15', '#111111'], ['#0369a1', '#ffffff'], ['#16a34a', '#ffffff']]};
+  CATC.office = CATC.shop;
+  const signCol = (cat, name, seed) => { for (const [re, bg, fg] of BRAND) if (re.test(name)) return [bg, fg]; const a = CATC[cat] || CATC.shop; return a[Math.floor(hash(seed) * a.length)]; };
+  const SQ = new Map(), SBX = new Builder(), CRB = new Builder();
+  function quad(cr, lit, big, x, y, yc, ex, ey, w, hh, off) {
+    const key = cr.p + '|' + (lit ? 1 : 0) + '|' + (big ? 1 : 0);
+    if (!SQ.has(key)) SQ.set(key, {P: [], U: [], N: []});
+    const q = SQ.get(key), nx = ey, ny = -ex, ox = x + nx * off, oy = y + ny * off;
+    const A = [ox - ex * w / 2, yc - hh / 2, -(oy - ey * w / 2)], B = [ox + ex * w / 2, yc - hh / 2, -(oy + ey * w / 2)], C3 = [B[0], yc + hh / 2, B[2]], D3 = [A[0], yc + hh / 2, A[2]];
+    q.P.push(...A, ...B, ...C3, ...A, ...C3, ...D3);
+    q.U.push(cr.u0, cr.v0, cr.u1, cr.v0, cr.u1, cr.v1, cr.u0, cr.v0, cr.u1, cr.v1, cr.u0, cr.v1);
+    for (let i = 0; i < 6; i++) q.N.push(nx, 0, -ny);
+  }
+  function board(f, pos, yc, w, hh, cr, bg) {
+    const x = f.ax + f.ex * pos, y = f.ay + f.ey * pos, nx = f.ey, ny = -f.ex;
+    SBX.add(new THREE.BoxGeometry(w + 0.2, hh + 0.2, 0.28), bg, mat4(x + nx * 0.16, yc, -(y + ny * 0.16), Math.atan2(f.ey, f.ex)));
+    quad(cr, true, false, x, y, yc, f.ex, f.ey, w, hh, 0.31);
+  }
+  // building edges, the ones facing a nearby road first
+  function faces(ring) {
+    const out = [];
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], len = Math.hypot(bx - ax, by - ay);
+      if (len < 2.5) continue;
+      const ex = (bx - ax) / len, ey = (by - ay) / len, nx = ey, ny = -ex, mx = (ax + bx) / 2, my = (ay + by) / 2, rd = nearRoad(mx + nx * 3, my + ny * 3);
+      const facing = rd ? (rd.x - mx) * nx + (rd.y - my) * ny : -1;
+      out.push({ax, ay, ex, ey, len, mx, my, road: rd, cur: 0.3, floor: 0, score: (rd ? rd.d : 80) + (facing > 0 ? 0 : 40) - Math.min(len, 30) * 0.3});
+    }
+    return out.sort((a, b) => a.score - b.score);
+  }
+  const HS = 1.8;
+  function placeSign(bi, fs, cr, bg, ground) {
+    const gTop = bi.base + Math.min(storeH, bi.y1 - bi.base);
+    if (ground) for (const f of fs.slice(0, 3)) {
+      const room = f.len - f.cur - 0.3; if (room < 1.8) continue;
+      const w = Math.min(cr.asp * HS, room, 12), hh = Math.max(1.0, Math.min(HS, w / cr.asp * 1.15));
+      board(f, f.cur + w / 2, gTop - hh / 2 - 0.3, w, hh, cr, bg); f.cur += w + 0.35; return true;
+    }
+    for (const f of fs.slice(0, 2)) {
+      const yc = bi.base + storeH + f.floor * upH + upH * 0.8;
+      if (yc + HS / 2 > bi.y1 - 0.4 || f.len < 2.5) continue;
+      const w = Math.min(cr.asp * HS * 1.1, f.len * 0.9, 14), hh = Math.max(1.0, Math.min(HS * 1.1, w / cr.asp * 1.15));
+      board(f, f.len / 2, yc, w, hh, cr, bg); f.floor++; return true;
+    }
+    return !ground && placeSign(bi, fs, cr, bg, true);
+  }
+  function nameLetters(bi, f, text, lit) {
+    const cr = letterCell(text, lit ? '#ffffff' : '#3d3631', lit ? '#26303b' : null);
+    let hh = lit ? Math.min(6.5, Math.max(1.6, bi.h * VE * 0.035)) : 1.5, w = cr.asp * hh;
+    if (w > f.len * 0.85) { w = f.len * 0.85; hh = w / cr.asp; }
+    const yc = bi.y1 - hh / 2 - (lit ? 0.7 : 0.8);
+    if (hh < 0.7 || yc - hh / 2 < bi.base + (bi.store ? storeH : 0) + 0.5) return false;
+    quad(cr, lit, true, f.mx, f.my, yc, f.ex, f.ey, w, hh, 0.14); return true;
+  }
+  function blockNumber(bi, num) {
+    const o = obb(bi.ring), cr = letterCell(num, '#34404e', null), hh0 = Math.min(5.5, Math.max(2.4, bi.h * VE * 0.045));
+    let placed = false;
+    for (const sgn of [1, -1]) {
+      let best = null;
+      for (let i = 0; i < bi.ring.length; i++) {
+        const [ax, ay] = bi.ring[i], [bx, by] = bi.ring[(i + 1) % bi.ring.length], len = Math.hypot(bx - ax, by - ay); if (len < 4) continue;
+        const ex = (bx - ax) / len, ey = (by - ay) / len;
+        if ((ey * o.ux - ex * o.uy) * sgn > 0.8 && (!best || len > best.len)) best = {ex, ey, len, mx: (ax + bx) / 2, my: (ay + by) / 2};
+      }
+      if (!best) continue;
+      let hh = hh0, w = cr.asp * hh; if (w > best.len * 0.8) { w = best.len * 0.8; hh = w / cr.asp; }
+      quad(cr, false, true, best.mx, best.my, bi.y1 - hh / 2 - 1.8, best.ex, best.ey, w, hh, 0.12); placed = true;
+    }
+    return placed;
+  }
+  function cross(bi) {
+    const o = obb(bi.ring);
+    CRB.add(new THREE.BoxGeometry(0.5, 7, 0.5), '#d81e2c', mat4(o.cx, bi.y1 + 3.5, -o.cy));
+    CRB.add(new THREE.BoxGeometry(3.4, 0.5, 0.5), '#d81e2c', mat4(o.cx, bi.y1 + 4.9, -o.cy, Math.atan2(o.uy, o.ux)));
+  }
+  let nPoi = 0, nDeco = 0;
+  for (const bi of BI) {
+    const list = poiBy.get(bi.k) || [], nm = D.bn[bi.id];
+    if (!list.length && !bi.store && !nm && bi.t !== 7) continue;
+    const fs = faces(bi.ring); if (!fs.length) continue;
+    let letters = false, church = bi.t === 7;
+    if (nm && !/[,;]/.test(nm)) {
+      const m = nm.match(/(\d{3,4}\s*[A-Za-z]?)\s*동?\s*$/);
+      if (m && (bi.t === 1 || bi.t === 0) && bi.h >= 12) letters = blockNumber(bi, m[1].replace(/\s/g, ''));
+      else if (!/^[\d\s\-]+$/.test(nm) && !/^[A-Za-z가-힣]{1,2}동?$/.test(nm) && nm.length <= 18 && bi.h >= 6 && bi.t !== 9 && bi.t !== 10)
+        letters = nameLetters(bi, fs[0], nm, bi.t === 3 || bi.t === 4 || bi.t === 5 || bi.h >= 30);
+    }
+    const sorted = list.slice().sort((a, b) => GROUND.has(b[2]) - GROUND.has(a[2]));
+    for (const p of sorted) {
+      if (p[2] === 'church') church = true;
+      if ((p[2] === 'hotel' || p[2] === 'motel') && bi.h >= 12 && !letters) { letters = nameLetters(bi, fs[0], p[3], true); if (letters) { nPoi++; continue; } }
+      const [bg, fg] = signCol(p[2], p[3], p[0] * 7 + p[1]);
+      if (placeSign(bi, fs, boardCell(p[3], bg, fg), bg, GROUND.has(p[2]) || bi.h < 8)) nPoi++;
+    }
+    if (bi.store && !list.length) {
+      const f = fs[0];
+      if (f.road && f.road.d < 14 && f.len >= 3.5) {
+        const n = Math.min(3, Math.max(1, Math.floor(f.len / 7)));
+        for (let i = 0; i < n; i++) { const dk = Math.floor(hash(bi.id * 3 + i) * DECO.length); if (placeSign(bi, [f], decoCell(dk), DECO[dk][0], true)) nDeco++; }
+        for (let i = 0; i < 3; i++) if (hash(bi.id * 5 + i) < 0.55) { const dk = Math.floor(hash(bi.id * 11 + i) * DECO.length); if (placeSign(bi, [f], decoCell(dk), DECO[dk][0], false)) nDeco++; }
+      }
+      const f2 = fs[1];
+      if (f2 && f2.road && f2.road.d < 8 && f2.len >= 4 && hash(bi.id * 7) < 0.7) { const dk = Math.floor(hash(bi.id * 13) * DECO.length); if (placeSign(bi, [f2], decoCell(dk), DECO[dk][0], hash(bi.id * 17) < 0.5)) nDeco++; }
+    }
+    if (church) cross(bi);
+  }
+  const signG = new THREE.Group(), bigG = new THREE.Group();
+  const pageTex = pages.map(pg => { const t = new THREE.CanvasTexture(pg.cv); t.anisotropy = 4; return t; });
+  mats.signLit = [];
+  const pageMat = {};
+  for (const [key, q] of SQ) {
+    const [p, lit, big] = key.split('|').map(Number), mk2 = p + '|' + lit;
+    if (!pageMat[mk2]) {
+      pageMat[mk2] = lit ? lam({map: pageTex[p], emissiveMap: pageTex[p], emissive: 0xffffff, emissiveIntensity: 0, alphaTest: 0.5}) : lam({map: pageTex[p], alphaTest: 0.5});
+      if (lit) mats.signLit.push(pageMat[mk2]);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(q.P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(q.N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(q.U, 2));
+    (big ? bigG : signG).add(new THREE.Mesh(g, pageMat[mk2]));
+  }
+  if (SBX.P.length) { const m = SBX.mesh(lam({vertexColors: true})); m.castShadow = false; signG.add(m); }
+  mats.cross = lam({color: 0xd81e2c, emissive: 0xff2236, emissiveIntensity: 0});
+  if (CRB.P.length) { const m = CRB.mesh(mats.cross); bigG.add(m); }
+  scene.add(signG, bigG);
+  lod = {s: signG, b: bigG};
+  console.info('signs', {poi: nPoi, deco: nDeco, pages: pages.length, cells: slotN});
+
+  // landmark models, shaped after photos of the real places
+  status('명소를 다듬는 중…'); await frame();
+  mats.solid = lam({vertexColors: true});
+  mats.glass = lam({color: 0x9cc2d2, emissive: 0xffd59a, emissiveIntensity: 0});
+  mats.lamp = lam({color: 0xfff1c9, emissive: 0xffc56a, emissiveIntensity: 0});
+  const SB = new Builder();
+  const sp = id => D.sp[id] ? pts(D.sp[id]) : null;
+  const radiusOf = (r, c0) => r.reduce((s, p) => s + Math.hypot(p[0] - c0[0], p[1] - c0[1]), 0) / r.length;
+  // Nurimaru APEC House: white pilotis, round glass drum between white slabs, shallow silver dome
+  const nr = sp('239280379');
+  if (nr) {
+    const [cx, cy] = cen(nr), R0 = radiusOf(nr, [cx, cy]), gy = gmin(nr) * VE;
+    for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2; SB.add(new THREE.CylinderGeometry(0.55, 0.55, 5 * VE, 8), '#f4f4f2', mat4(cx + Math.cos(a) * R0 * 0.9, gy + 2.5 * VE, -(cy + Math.sin(a) * R0 * 0.9))); }
+    SB.add(new THREE.CylinderGeometry(R0 * 0.55, R0 * 0.55, 5 * VE, 32), '#c9d6dc', mat4(cx, gy + 2.5 * VE, -cy));
+    SB.add(new THREE.CylinderGeometry(R0 * 1.04, R0 * 1.04, 0.7 * VE, 48), '#f6f6f3', mat4(cx, gy + 5.2 * VE, -cy));
+    const gd = new THREE.Mesh(new THREE.CylinderGeometry(R0 * 0.95, R0 * 0.95, 7.5 * VE, 48, 1, true), mats.glass);
+    gd.position.set(cx, gy + 9.2 * VE, -cy); gd.castShadow = true; scene.add(gd);
+    SB.add(new THREE.CylinderGeometry(R0 * 1.08, R0 * 1.08, 0.8 * VE, 48), '#f6f6f3', mat4(cx, gy + 13.2 * VE, -cy));
+    const dh = 5.5, Rs = (R0 * R0 + dh * dh) / (2 * dh);
+    SB.add(new THREE.SphereGeometry(Rs, 48, 10, 0, Math.PI * 2, 0, Math.asin(Math.min(1, R0 * 1.02 / Rs))), '#c5ccd2', mat4(cx, gy + (13.6 + dh - Rs) * VE, -cy, 0, 1, VE, 1));
+  }
+  // Busan Cinema Center: Big Roof and Small Roof with upturned edges and a lit lattice ceiling, Double Cone below
+  const ledTex = (() => {
+    const cv = mkCanvas(128, 128), x = cv.getContext('2d');
+    x.fillStyle = '#c9d2e6'; x.fillRect(0, 0, 128, 128); x.strokeStyle = '#7f8fc9'; x.lineWidth = 3;
+    for (let i = -128; i < 256; i += 32) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + 128, 128); x.stroke(); x.beginPath(); x.moveTo(i + 128, 0); x.lineTo(i, 128); x.stroke(); }
+    const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(0.06, 0.06); return t;
+  })();
+  mats.ledRoof = lam({map: ledTex, emissive: 0x7a78ff, emissiveMap: ledTex, emissiveIntensity: 0, side: THREE.DoubleSide});
+  function roofSlab(ring, y, rise) {
+    const [cx, cy] = cen(ring), sh = new THREE.Shape(ring.map(([x, yy]) => new THREE.Vector2(x - cx, yy - cy)));
+    let maxd = 1; for (const [x, yy] of ring) maxd = Math.max(maxd, Math.hypot(x - cx, yy - cy));
+    const bend = gm => { const p = gm.attributes.position; for (let i = 0; i < p.count; i++) { const d = Math.hypot(p.getX(i), p.getZ(i)) / maxd; p.setY(i, p.getY(i) + rise * d * d * VE); } p.needsUpdate = true; gm.computeVertexNormals(); };
+    const slab = new THREE.ExtrudeGeometry(sh, {depth: 2.2 * VE, bevelEnabled: false}); slab.rotateX(-Math.PI / 2); bend(slab);
+    SB.add(slab, '#d4d9de', mat4(cx, y, -cy));
+    const under = new THREE.ShapeGeometry(sh); under.rotateX(-Math.PI / 2); bend(under);
+    const um = new THREE.Mesh(under, mats.ledRoof); um.position.set(cx, y - 0.15, -cy); scene.add(um);
+  }
+  const cone = sp('569696781'), big = sp('569696783'), small = sp('569696780');
+  const cinG = cone ? gmin(cone) * VE : 0;
+  if (big) roofSlab(big, cinG + 30 * VE, 5);
+  if (small) roofSlab(small, cinG + 19 * VE, 2.5);
+  if (cone) {
+    const [cx, cy] = cen(cone), R0 = radiusOf(cone, [cx, cy]);
+    const prof = [[0.92, 0], [0.55, 6], [0.82, 13], [0.42, 20], [1.05, 30]].map(([r, y]) => new THREE.Vector2(r * R0, y * VE));
+    const cv = mkCanvas(64, 64), x = cv.getContext('2d'); x.fillStyle = '#e8e2d2'; x.fillRect(0, 0, 64, 64); x.strokeStyle = '#8c8577'; x.lineWidth = 5;
+    x.beginPath(); x.moveTo(0, 0); x.lineTo(64, 64); x.moveTo(64, 0); x.lineTo(0, 64); x.stroke();
+    const lat = new THREE.CanvasTexture(cv); lat.wrapS = lat.wrapT = THREE.RepeatWrapping; lat.repeat.set(18, 5);
+    mats.cone = lam({map: lat, emissive: 0xffd27a, emissiveMap: lat, emissiveIntensity: 0, side: THREE.DoubleSide});
+    const cm = new THREE.Mesh(new THREE.LatheGeometry(prof, 40), mats.cone); cm.position.set(cx, cinG, -cy); cm.castShadow = true; scene.add(cm);
+  }
+  // lighthouses: Cheongsapo's red (starboard side) and white (port side) pair, white ones elsewhere
+  function lighthouse(x, y, base, body, h, r0) {
+    SB.add(new THREE.CylinderGeometry(r0 * 0.72, r0, h * VE, 16), body, mat4(x, base + h * VE / 2, -y));
+    SB.add(new THREE.CylinderGeometry(r0 * 1.05, r0 * 1.05, 0.35 * VE, 16), '#f5f5f2', mat4(x, base + h * VE, -y));
+    lights.push([x, base + (h + 1.1) * VE, -y, r0 * 0.5]);
+    SB.add(new THREE.ConeGeometry(r0 * 0.75, 1.5 * VE, 16), body, mat4(x, base + (h + 2.9) * VE, -y));
+  }
+  [['1498953915', '#e1322b'], ['1498953916', '#f4f4f1']].forEach(([id, cl]) => { const r = sp(id); if (r) { const [x, y] = cen(r); lighthouse(x, y, 3.5 * VE, cl, 11, Math.max(1.6, Math.min(2.6, radiusOf(r, [x, y])))); } });
+  for (const p of D.pts) if (p[0] === 'lighthouse') lighthouse(p[1], p[2], Math.max(hAt(p[1], p[2]), 2) * VE, '#f4f4f1', 8, 1.4);
+  // Haewoljeong: stone base, red columns, dark tiled hip roof
+  const hw = sp('784850650');
+  if (hw) {
+    const [cx, cy] = cen(hw), R0 = Math.max(3.5, radiusOf(hw, [cx, cy])), gy = gmin(hw) * VE;
+    SB.add(new THREE.BoxGeometry(R0 * 1.7, 0.9 * VE, R0 * 1.7), '#bdb6aa', mat4(cx, gy + 0.45 * VE, -cy));
+    for (const [a, b2] of [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) SB.add(new THREE.CylinderGeometry(0.22, 0.22, 3 * VE, 8), '#b8332a', mat4(cx + a * R0 * 0.62, gy + 2.4 * VE, -cy + b2 * R0 * 0.62));
+    SB.add(new THREE.BoxGeometry(R0 * 1.45, 0.4 * VE, R0 * 1.45), '#3f7a68', mat4(cx, gy + 4 * VE, -cy));
+    SB.add(new THREE.ConeGeometry(R0 * 1.35, 2.6 * VE, 4, 1), '#3b4045', mat4(cx, gy + 5.4 * VE, -cy, Math.PI / 4));
+  }
+  // Daritdol skywalk: glass deck over the sea, white railings and piers
+  const sk = sp('1063499878');
+  if (sk) {
+    const [cx, cy] = cen(sk); let hmax = 0; for (const [x, y] of sk) hmax = Math.max(hmax, hAt(x, y));
+    const dy0 = Math.max(hmax, 14) * VE;
+    const sh = new THREE.Shape(sk.map(([x, y]) => new THREE.Vector2(x - cx, y - cy)));
+    const deck = new THREE.ExtrudeGeometry(sh, {depth: 0.6 * VE, bevelEnabled: false}); deck.rotateX(-Math.PI / 2);
+    const dm = new THREE.Mesh(deck, new THREE.MeshPhongMaterial({color: 0xbfe9f5, transparent: true, opacity: 0.7, shininess: 90}));
+    dm.position.set(cx, dy0, -cy); scene.add(dm);
+    const loop = sk.concat([sk[0]]), rp = mkPath(loop, loop.map(() => 0));
+    rp.p.forEach(v => { v.y = dy0; });
+    SB.add(ribbon(rp, 0, 0.25, 1.2 * VE, 0.6 * VE), '#f2f4f5');
+    for (let s = 0; s < rp.len; s += 14) { const v = along(rp, s); SB.add(new THREE.CylinderGeometry(0.5, 0.6, dy0 + 6, 8), '#eef0f0', mat4(v.x, (dy0 - 6) / 2, v.z)); }
+  }
+  // Haeundae market alley: striped awnings both sides and round lit signs
+  const mk = sp('239277614');
+  const mxy = mk && smoothLine(mk, 2);
+  if (mxy) {
+    const mp = mkPath(mxy, mxy.map(([x, y]) => hAt(x, y)));
+    const aw = ['#1f9e74', '#d9442e', '#f39b2b', '#2a7fc4', '#1f9e74', '#e9d24a'];
+    let k = 0;
+    for (let s = 2; s < mp.len - 2; s += 4.2, k++) {
+      const a = along(mp, s), b = along(mp, s + 0.5), yaw = Math.atan2(-(b.z - a.z), b.x - a.x), nx = Math.sin(yaw), nz = Math.cos(yaw);
+      for (const side of [-1, 1]) {
+        SB.add(new THREE.BoxGeometry(3.9, 0.12, 1.7), aw[(k + (side > 0 ? 2 : 0)) % aw.length], mat4(a.x + nx * side * 2.6, a.y + 3.1 * VE, a.z + nz * side * 2.6, yaw, 1, 1, 1, side * 0.32));
+        if (k % 2 === 0) lights.push([a.x + nx * side * 3.4, a.y + 3.9 * VE, a.z + nz * side * 3.4, 0.45]);
+      }
+    }
+  }
+  // Suyeong Bay yacht harbour: the floating pontoons and finger piers mapped in OpenStreetMap, a yacht beside most fingers
+  {
+    const [hx, hy] = ll(35.15960, 129.13930);
+    const hullC = ['#fbfbf8', '#fbfbf8', '#f3f1ea', '#fbfbf8', '#1d3557', '#fbfbf8', '#c8d6e0'];
+    for (const l of D.lines) {
+      if (l[0] !== 'pier') continue;
+      const P2 = pts(l.slice(2)), c = cen(P2);
+      if (Math.abs(c[0] - hx) > 420 || Math.abs(c[1] - hy) > 360) continue;
+      let len = 0;
+      for (let i = 1; i < P2.length; i++) {
+        const [ax, ay] = P2[i - 1], [bx, by] = P2[i], sl = Math.hypot(bx - ax, by - ay); if (sl < 0.2) continue;
+        len += sl;
+        SB.add(new THREE.BoxGeometry(sl + 0.6, 0.55, P2.length > 3 ? 2.6 : 1.3), '#d3ccbc', mat4((ax + bx) / 2, 0.45, -(ay + by) / 2, Math.atan2(by - ay, bx - ax)));
+      }
+      if (P2.length > 3 || len > 40) continue;
+      const [ax, ay] = P2[0], [bx, by] = P2[P2.length - 1], ux = (bx - ax) / len, uy = (by - ay) / len;
+      for (const sd of [1, -1]) {
+        if (rnd() < (sd > 0 ? 0.12 : 0.55)) continue;
+        const Lb = Math.min(len * 0.85, 9 + rnd() * 5), cx = (ax + bx) / 2 + ux * (len - Lb) * 0.3 - uy * sd * 2.7, cy = (ay + by) / 2 + uy * (len - Lb) * 0.3 + ux * sd * 2.7;
+        if (isLand(cx, cy)) continue;
+        const m = mat4(cx, 0.35, -cy, Math.atan2(uy, ux)), cl = hullC[(rnd() * hullC.length) | 0];
+        SB.add(new THREE.BoxGeometry(Lb - 2.4, 1.3, Lb * 0.3), cl, m);
+        SB.add(new THREE.CylinderGeometry(0, Lb * 0.15, 2.4, 4), cl, mul(m, mat4((Lb - 2.4) / 2 + 1.2, 0, 0, 0, 1, 1, 1, 0, -Math.PI / 2)));
+        SB.add(new THREE.BoxGeometry(Lb * 0.36, 1.2, Lb * 0.22), '#e4eaee', mul(m, mat4(-Lb * 0.06, 1.2, 0)));
+        if (rnd() < 0.75) SB.add(new THREE.CylinderGeometry(0.07, 0.09, Lb * 1.25, 5), '#e8e8e8', mul(m, mat4(Lb * 0.08, Lb * 0.62 + 0.6, 0)));
+      }
+    }
+  }
+
+  // Haeundae Movie Street: framed poster boards and handprint plaques along the Marine City seafront promenade
+  {
+    const [mx0, my0] = ll(35.1527, 129.1440), [mx1, my1] = ll(35.1552, 129.1502);
+    const poster = ['#c0392b', '#1f3a93', '#f39c12', '#16a085', '#8e44ad', '#2c3e50', '#d35400', '#e84393'];
+    let k = 0;
+    for (const r of D.land) {
+      const R = pts(r);
+      let carry = 0;
+      for (let i = 1; i < R.length; i++) {
+        const [ax, ay] = R[i - 1], [bx, by] = R[i];
+        if (ax < mx0 || ax > mx1 || ay < my0 || ay > my1 || bx < mx0 || bx > mx1 || by < my0 || by > my1) { carry = 0; continue; }
+        const sl = Math.hypot(bx - ax, by - ay); if (sl < 0.1) continue;
+        const ux = (bx - ax) / sl, uy = (by - ay) / sl;
+        for (let s2 = 18 - carry; s2 < sl; s2 += 18) {
+          const px = ax + ux * s2, py = ay + uy * s2;
+          let nx = -uy, ny = ux;
+          if (!isLand(px + nx * 9, py + ny * 9)) { nx = -nx; ny = -ny; }
+          if (!isLand(px + nx * 9, py + ny * 9)) continue;
+          const qx = px + nx * 8, qy = py + ny * 8, gy = hAt(qx, qy) * VE;
+          const m = mat4(qx, gy, -qy, Math.atan2(nx, -ny));
+          for (const o of [-2.2, 2.2]) SB.add(new THREE.BoxGeometry(0.2, 3.6 * VE, 0.2), '#2b2b2b', mul(m, mat4(o, 1.8 * VE, 0)));
+          SB.add(new THREE.BoxGeometry(5, 3.1 * VE, 0.26), '#1c1c1c', mul(m, mat4(0, 2.3 * VE, 0)));
+          SB.add(new THREE.BoxGeometry(4.6, 2.8 * VE, 0.1), poster[k % poster.length], mul(m, mat4(0, 2.3 * VE, -0.16)));
+          if (k % 3 === 1) SB.add(new THREE.BoxGeometry(1.2, 0.9 * VE, 0.4), '#b08d57', mul(m, mat4(4, 0.45 * VE, 0)));
+          k++;
+        }
+        carry = (carry + sl) % 18;
+      }
+    }
+  }
+
+  // Daecheon Park: a pavilion by the lake
+  {
+    const [lx, ly] = ll(35.18075, 129.16676);
+    const lake = D.areas.find(a => { if (a[0] !== 'water') return false; const c = cen(pts(a.slice(1))); return Math.hypot(c[0] - lx, c[1] - ly) < 160; });
+    if (lake) {
+      const R = pts(lake.slice(1)), c = cen(R);
+      let best = R[0]; for (const p of R) if (p[1] < best[1]) best = p;
+      const dx = best[0] - c[0], dy = best[1] - c[1], dl = Math.hypot(dx, dy) || 1;
+      const cx = best[0] + dx / dl * 7, cy = best[1] + dy / dl * 7, gy = hAt(cx, cy) * VE, R0 = 3.4;
+      SB.add(new THREE.BoxGeometry(R0 * 1.7, 0.8 * VE, R0 * 1.7), '#a8a196', mat4(cx, gy + 0.4 * VE, -cy));
+      for (const [a, b2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) SB.add(new THREE.CylinderGeometry(0.22, 0.22, 3 * VE, 8), '#8a3a2b', mat4(cx + a * R0 * 0.62, gy + 2.3 * VE, -cy + b2 * R0 * 0.62));
+      SB.add(new THREE.BoxGeometry(R0 * 1.45, 0.35 * VE, R0 * 1.45), '#3f7a68', mat4(cx, gy + 3.9 * VE, -cy));
+      SB.add(new THREE.ConeGeometry(R0 * 1.35, 2.4 * VE, 4, 1), '#3b4045', mat4(cx, gy + 5.2 * VE, -cy, Math.PI / 4));
+    }
+  }
+  scene.add(SB.mesh(mats.solid));
+
+  // trees, shore boulders, tetrapods
+  status('나무와 바위를 놓는 중…'); await frame();
+  const R = 4, MW = Math.ceil(W / R), MH = Math.ceil(H / R);
+  const vc = mkCanvas(MW, MH), vx = vc.getContext('2d', {willReadFrequently: true});
+  vx.fillStyle = '#000'; vx.fillRect(0, 0, MW, MH);
+  vx.globalCompositeOperation = 'lighter';
+  for (const a of D.areas) {
+    const f = a[0] === 'wood' ? '#ff0000' : a[0] === 'park' ? '#00ff00' : a[0] === 'beach' ? '#0000ff' : null;
+    if (f) { vx.fillStyle = f; polyPath(vx, a, 1 / R, 1, true); vx.fill(); }
+  }
+  vx.globalCompositeOperation = 'source-over';
+  vx.fillStyle = vx.strokeStyle = '#000'; vx.lineCap = 'round';
+  for (const b of D.bld) { polyPath(vx, b, 1 / R, 4, true); vx.fill(); }
+  for (const r of D.roads) if (r[0] >= 3) { vx.lineWidth = r[0] / R + 0.5; polyPath(vx, r, 1 / R, 1, false); vx.stroke(); }
+  for (const p of bluePaths) { vx.lineWidth = 8 / R; linePath(vx, p.xy, 1 / R); vx.stroke(); }
+  const vd = vx.getImageData(0, 0, MW, MH).data;
+  const beachAt = (x, y) => { const ix = Math.floor((x - XMIN) / R), iy = Math.floor((YMAX - y) / R); return ix >= 0 && iy >= 0 && ix < MW && iy < MH && vd[(iy * MW + ix) * 4 + 2] > 128; };
+  const cand = [];
+  for (let py = 0; py < MH; py += 1.7) for (let px2 = 0; px2 < MW; px2 += 1.7) {
+    const ix = Math.floor(px2 + rnd() * 1.7), iy = Math.floor(py + rnd() * 1.7);
+    if (ix >= MW || iy >= MH) continue;
+    const o = (iy * MW + ix) * 4, w = vd[o], pk = vd[o + 1];
+    if (w > 128 || (pk > 128 && rnd() < 0.3)) cand.push([XMIN + (ix + 0.5) * R, YMAX - (iy + 0.5) * R, w > 128]);
+  }
+  const keep = Math.min(1, 40000 / cand.length), grow = Math.min(1.9, 1 / Math.sqrt(keep));
+  // species: 0 black pine, 1 red pine, 2 oak, 3 cherry, 4 ginkgo, 5 zelkova, 6 camellia
+  const [dlx, dly] = ll(35.1590, 129.1790), [dbx, dby] = ll(35.1524, 129.1514);
+  const pickSp = (x, y, wood, h) => {
+    if (Math.hypot(x - dbx, y - dby) < 330) return h < 0.55 ? 6 : h < 0.9 ? 1 : 0;
+    if (Math.hypot(x - dlx, y - dly) < 700 && h < 0.6) return 3;
+    if (wood) return h < 0.3 ? 0 : h < 0.45 ? 1 : h < 0.9 ? 2 : h < 0.96 ? 3 : 6;
+    return h < 0.28 ? 3 : h < 0.5 ? 5 : h < 0.62 ? 4 : h < 0.76 ? 6 : h < 0.9 ? 1 : 0;
+  };
+  const T = [];
+  cand.forEach(([x, y, wood], i) => { if (rnd() < keep) T.push({x, y, wood, sp: pickSp(x, y, wood, hash(i * 13 + 5)), r: (2.3 + rnd() * 2.3) * grow, st: false}); });
+  // street trees: one species per road (ginkgo, zelkova or cherry avenues) on both sides of the wider roads
+  const inBld = (x, y) => (BGm.get(Math.floor(x / BGc) * 100000 + Math.floor(y / BGc)) || []).some(k => pip([x, y], RINGS[k]));
+  let nStreet = 0;
+  for (let ri = 0; ri < D.roads.length && nStreet < 9000; ri++) {
+    const r = D.roads[ri], w = r[0];
+    if (w < 11 || w > 34) continue;
+    const hr = hash(ri * 31 + 7), sp = hr < 0.42 ? 4 : hr < 0.74 ? 5 : 3, P2 = pts(r.slice(1)), off = w / 2 + 1.6;
+    let carry = 0;
+    for (let i = 1; i < P2.length; i++) {
+      const [ax, ay] = P2[i - 1], [bx, by] = P2[i], sl = Math.hypot(bx - ax, by - ay); if (sl < 0.5) continue;
+      const ux = (bx - ax) / sl, uy = (by - ay) / sl;
+      for (let s2 = 13 - carry; s2 < sl; s2 += 13) for (const sd of [-1, 1]) {
+        const x = ax + ux * s2 - uy * off * sd, y = ay + uy * s2 + ux * off * sd;
+        if (!isLand(x, y) || beachAt(x, y) || inBld(x, y)) continue;
+        T.push({x, y, wood: false, sp, r: 2.1 + rnd() * 0.9, st: true}); nStreet++;
+      }
+      carry = (carry + sl) % 13;
+    }
+  }
+  // Green Railway: keep the walkway and the museum lot clear, then plant zelkova and cherry rows along the old line
+  {
+    const GOR = pts(MET.go), gx0 = Math.min(...GRW.map(p => p[0])) - 12, gx1 = Math.max(...GRW.map(p => p[0])) + 12, gy0 = Math.min(...GRW.map(p => p[1])) - 12, gy1 = Math.max(...GRW.map(p => p[1])) + 12;
+    const nearGR = (x, y, r) => { if (x < gx0 || x > gx1 || y < gy0 || y > gy1) return false; for (let i = 0; i < GRW.length; i += 2) if (Math.abs(GRW[i][0] - x) < r && Math.abs(GRW[i][1] - y) < r && Math.hypot(GRW[i][0] - x, GRW[i][1] - y) < r) return true; return false; };
+    let w = 0; for (const t of T) if (!pip([t.x, t.y], GOR) && !nearGR(t.x, t.y, 4.5)) T[w++] = t; T.length = w;
+    let k = 0;
+    for (let i = 4; i < GRW.length - 4; i += 4) {
+      const [ax, ay] = GRW[i - 1], [bx, by] = GRW[i + 1], l = Math.hypot(bx - ax, by - ay) || 1, nx = -(by - ay) / l, ny = (bx - ax) / l;
+      for (const sd of [-1, 1]) {
+        const x = GRW[i][0] + nx * 6.2 * sd, y = GRW[i][1] + ny * 6.2 * sd;
+        if (!isLand(x, y) || inBld(x, y) || pip([x, y], GOR)) continue;
+        T.push({x, y, wood: false, sp: (k++ >> 1) % 3 === 2 ? 3 : 5, r: 2.4 + rnd() * 0.7, st: true});
+      }
+    }
+  }
+  // geometry: trunk, broadleaf crown (icosahedron, shaped per species), two-tier pine cone, bare winter branches, camellia blossoms
+  const trunkG = new THREE.CylinderGeometry(0.55, 0.8, 1, 5); trunkG.translate(0, 0.5, 0);
+  const crownG = new THREE.IcosahedronGeometry(1, 0);
+  const coneB = new Builder(); coneB.add(new THREE.ConeGeometry(1, 1.6, 7), '#fff', mat4(0, 0.8, 0)); coneB.add(new THREE.ConeGeometry(0.72, 1.3, 7), '#fff', mat4(0, 1.75, 0));
+  const coneG = coneB.geo(); coneG.deleteAttribute('color');
+  const brB = new Builder();
+  brB.add(new THREE.CylinderGeometry(0.35, 0.55, 1, 5), '#fff', mat4(0, 0.5, 0));
+  for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; brB.add(new THREE.CylinderGeometry(0.12, 0.3, 1.5, 4), '#fff', mat4(Math.cos(a) * 0.45, 1.55, Math.sin(a) * 0.45, -a, 1, 1, 1, 0, 0.55)); }
+  brB.add(new THREE.CylinderGeometry(0.1, 0.25, 1.4, 4), '#fff', mat4(0, 1.7, 0));
+  const brG = brB.geo(); brG.deleteAttribute('color');
+  const flB = new Builder();
+  for (let k = 0; k < 14; k++) { const u = rnd() * 2 - 1, a = rnd() * Math.PI * 2, s2 = Math.sqrt(1 - u * u); flB.add(new THREE.IcosahedronGeometry(0.13, 0), '#fff', mat4(Math.cos(a) * s2 * 1.02, u * 1.02, Math.sin(a) * s2 * 1.02)); }
+  const flG = flB.geo(); flG.deleteAttribute('color');
+  // per species: trunk height factor, crown shape (sx, sy), trunk colour
+  const SPD = [
+    null,
+    {th: 1.5, sx: 1.25, sy: 0.42, tc: '#8a4b32'},
+    {th: 0.55, sx: 1.0, sy: 1.0, tc: '#5e4a3a'},
+    {th: 0.55, sx: 1.3, sy: 0.72, tc: '#4e3b33'},
+    {th: 0.8, sx: 0.68, sy: 1.45, tc: '#6b5a48'},
+    {th: 0.7, sx: 1.15, sy: 0.85, tc: '#5f5145'},
+    {th: 0.3, sx: 0.85, sy: 1.1, tc: '#4f4438'}
+  ];
+  const parts = {trunk: [], crown: [], cone: [], br: [], fl: []};
+  T.forEach((t, i) => {
+    const gy = hAt(t.x, t.y) * VE, r = t.r, rot = hash(i * 3 + 1) * 6.28;
+    if (t.sp === 0) { parts.cone.push([t.x, gy + r * 0.3 * VE, -t.y, rot, r * 0.95, r * 1.45, i]); parts.trunk.push([t.x, gy, -t.y, rot, r * 0.12, r * 0.5, i]); return; }
+    const d = SPD[t.sp], th = r * d.th * VE * 0.8, cy = gy + th + r * d.sy * 0.75;
+    parts.trunk.push([t.x, gy, -t.y, rot, r * (t.sp === 1 ? 0.13 : 0.11), th + r * d.sy * 0.4, i]);
+    parts.crown.push([t.x, cy, -t.y, rot, r * d.sx, r * d.sy, i]);
+    if (t.sp === 1) parts.crown.push([t.x + r * 0.3, cy - r * 0.5, -t.y - r * 0.2, rot, r * d.sx * 0.7, r * d.sy * 0.8, i]);
+    if (t.sp >= 3 && t.sp <= 5 || (t.sp === 2 && !t.wood)) parts.br.push([t.x, gy, -t.y, rot, r * 0.22, th * 0.75 + r * 0.25, i]);
+    if (t.sp === 6) parts.fl.push([t.x, cy, -t.y, rot, r * d.sx, r * d.sy, i]);
+  });
+  const mkInst = (geo, list, cast, col) => {
+    const m = new THREE.InstancedMesh(geo, lam({color: 0xffffff}), Math.max(1, list.length));
+    list.forEach(([x, y, z, ry, sxz, sy], k) => { E3.set(0, ry, 0); Q4.setFromEuler(E3); M4.compose(P3.set(x, y, z), Q4, S3.set(sxz, sy, sxz)); m.setMatrixAt(k, M4); if (col) m.setColorAt(k, col(list[k], k)); });
+    m.count = list.length; m.castShadow = cast; m.receiveShadow = true; scene.add(m); return m;
+  };
+  const tcol = SPD.map(d => new THREE.Color(d ? d.tc : '#5a4636'));
+  const trunkM = mkInst(trunkG, parts.trunk, false, p => tcol[T[p[6]].sp]);
+  const crownM = mkInst(crownG, parts.crown, true, () => new THREE.Color('#5b8f4b'));
+  const coneM = mkInst(coneG, parts.cone, true, (p, k) => new THREE.Color(['#3f6f3f', '#4a7a46', '#355f38'][k % 3]));
+  const brM = mkInst(brG, parts.br, false, () => new THREE.Color('#6a5849'));
+  const flM = mkInst(flG, parts.fl, false, () => new THREE.Color('#d8203a'));
+
+
+  const rocks = [];
+  for (const r of D.land) {
+    const ring = pts(r);
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], len = Math.hypot(bx - ax, by - ay);
+      if (len < 0.5 || Math.abs(ax - XMIN) < 2 || Math.abs(ax - XMAX) < 2 || Math.abs(ay - YMIN) < 2 || Math.abs(ay - YMAX) < 2) continue;
+      const nx = (by - ay) / len, ny = -(bx - ax) / len;
+      for (let s = 0; s < len; s += 3.2) {
+        const x = ax + (bx - ax) * s / len, y = ay + (by - ay) * s / len;
+        if (beachAt(x - nx * 6, y - ny * 6) || beachAt(x, y) || isLand(x + nx * 8, y + ny * 8)) continue;
+        for (let k = 0; k < 2; k++) { const o = -1 + rnd() * 6; rocks.push([x + nx * o + (rnd() - 0.5) * 3, y + ny * o + (rnd() - 0.5) * 3, 1 + rnd() * 2.4]); }
+      }
+    }
+  }
+  const rockC = ['#4b4641', '#57514a', '#3f3b38', '#625a51'].map(s => new THREE.Color(s));
+  const rmesh = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), lam({color: 0xffffff}), Math.max(1, rocks.length));
+  rocks.forEach(([x, y, s], i) => { E3.set(rnd() * 3, rnd() * 3, rnd() * 3); Q4.setFromEuler(E3); M4.compose(P3.set(x, Math.max(hAt(x, y), -1.5) * VE + s * 0.3, -y), Q4, S3.set(s * 1.2, s * 0.75, s)); rmesh.setMatrixAt(i, M4); rmesh.setColorAt(i, rockC[i % rockC.length]); });
+  rmesh.count = rocks.length; rmesh.castShadow = rmesh.receiveShadow = true; scene.add(rmesh);
+  const tB = new Builder();
+  for (const d of [[0, 1, 0], [0.943, -0.333, 0], [-0.471, -0.333, 0.816], [-0.471, -0.333, -0.816]]) {
+    const cg = new THREE.ConeGeometry(0.42, 1.5, 8); cg.translate(0, 0.75, 0);
+    cg.applyMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(...d))));
+    tB.add(cg, '#ffffff');
+  }
+  const tetra = [];
+  for (const a of D.areas) if (a[0] === 'breakwater') {
+    const ring = pts(a.slice(1));
+    for (let i = 0; i < ring.length; i++) {
+      const [ax, ay] = ring[i], [bx, by] = ring[(i + 1) % ring.length], len = Math.hypot(bx - ax, by - ay);
+      for (let s = 0; s < len; s += 1.5) { const x = ax + (bx - ax) * s / len, y = ay + (by - ay) * s / len; for (let k = 0; k < 3; k++) tetra.push([x + (rnd() - 0.5) * 7, y + (rnd() - 0.5) * 7, rnd() * 3.4]); }
+    }
+  }
+  const tmesh = new THREE.InstancedMesh(tB.geo(), lam({color: 0xd6d2c9}), Math.max(1, tetra.length));
+  tetra.forEach(([x, y, z], i) => { E3.set(rnd() * 6, rnd() * 6, rnd() * 6); Q4.setFromEuler(E3); M4.compose(P3.set(x, z * VE, -y), Q4, S3.set(1.6, 1.6, 1.6)); tmesh.setMatrixAt(i, M4); });
+  tmesh.count = tetra.length; tmesh.castShadow = true; scene.add(tmesh);
+
+  // Haeundae beach in summer: parasol blocks by colour, mats, sunbeds, tube stands, tents, lifeguard towers, people
+  status('해변을 꾸미는 중…'); await frame();
+  const beachG = new THREE.Group(); scene.add(beachG);
+  const bL = L[0], beachPoly = D.areas.filter(a => a[0] === 'beach').map(a => pts(a.slice(1))).find(r => pip([bL.x, bL.y], r));
+  if (beachPoly) {
+    const [mx0, my0] = cen(beachPoly);
+    let sxx = 0, syy = 0, sxy = 0; for (const [x, y] of beachPoly) { sxx += (x - mx0) ** 2; syy += (y - my0) ** 2; sxy += (x - mx0) * (y - my0); }
+    const th = 0.5 * Math.atan2(2 * sxy, sxx - syy), U2 = [Math.cos(th), Math.sin(th)];
+    let V2 = [-U2[1], U2[0]];
+    if (isLand(mx0 + V2[0] * 120, my0 + V2[1] * 120)) V2 = [-V2[0], -V2[1]];
+    let umin = Infinity, umax = -Infinity, vmin = Infinity, vmax = -Infinity;
+    for (const [x, y] of beachPoly) { const u = (x - mx0) * U2[0] + (y - my0) * U2[1], v = (x - mx0) * V2[0] + (y - my0) * V2[1]; umin = Math.min(umin, u); umax = Math.max(umax, u); vmin = Math.min(vmin, v); vmax = Math.max(vmax, v); }
+    const P2 = (u, v) => [mx0 + U2[0] * u + V2[0] * v, my0 + U2[1] * u + V2[1] * v];
+    const inB = (u, v) => pip(P2(u, v), beachPoly);
+    const STY = [['#2456b8', '#2456b8', '#2456b8'], ['#f4f7fa', '#59b4e6', '#59b4e6'], ['#e2332b', '#f6f6f6', 'bed'], ['#2456b8', '#f4f7fa', '#f2c84b'], null, ['#59b4e6', '#59b4e6', '#ffffff']];
+    const yawB = Math.atan2(-V2[1], V2[0]);
+    const par = [], mat2 = [], beds = [];
+    const BLK = 46, STEP = 3.4;
+    for (let u = umin + 8; u < umax - 8; u += STEP) {
+      const bi = Math.floor((u - umin) / BLK); if ((u - umin) % BLK > BLK - 10) continue;
+      const st = STY[Math.floor(hash(bi + 5) * STY.length)]; if (!st) continue;
+      for (let v = vmin; v < vmax; v += STEP) {
+        if (!inB(u, v) || !inB(u, v + 14) || !inB(u, v - 9)) continue;
+        const [x, y] = P2(u + (rnd() - 0.5) * 0.3, v + (rnd() - 0.5) * 0.3);
+        par.push([x, y, st]);
+        if (st[2] === 'bed') beds.push([x, y]); else if (rnd() < 0.8) mat2.push([x, y, st[2]]);
+      }
+    }
+    const cr = 1.35, ch = 2.25, slope = 0.5, val = 0.22;
+    const canopy = odd => {
+      const pa = [];
+      for (let i = 0; i < 8; i++) {
+        if ((i % 2 === 1) !== odd) continue;
+        const a0 = i / 8 * Math.PI * 2, a1 = (i + 1) / 8 * Math.PI * 2;
+        const r0 = [cr * Math.cos(a0), ch, cr * Math.sin(a0)], r1 = [cr * Math.cos(a1), ch, cr * Math.sin(a1)];
+        pa.push(0, ch + slope, 0, ...r1, ...r0);
+        const d0 = [r0[0], ch - val, r0[2]], d1 = [r1[0], ch - val, r1[2]];
+        pa.push(...r0, ...r1, ...d1, ...r0, ...d1, ...d0);
+      }
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3)); gg.computeVertexNormals(); return gg;
+    };
+    const n1 = Math.max(1, par.length), pm = lam({color: 0xffffff, side: THREE.DoubleSide});
+    const cA = new THREE.InstancedMesh(canopy(false), pm, n1), cB = new THREE.InstancedMesh(canopy(true), pm, n1);
+    const poleG = new THREE.CylinderGeometry(0.04, 0.04, ch + slope, 5); poleG.translate(0, (ch + slope) / 2, 0);
+    const poles = new THREE.InstancedMesh(poleG, lam({color: 0xe8e8e8}), n1);
+    const k1 = 1.45;
+    par.forEach(([x, y, st], i) => {
+      E3.set((rnd() - 0.5) * 0.12, rnd() * 6.28, (rnd() - 0.5) * 0.12); Q4.setFromEuler(E3);
+      M4.compose(P3.set(x, hAt(x, y) * VE, -y), Q4, S3.set(k1, k1, k1));
+      for (const m of [cA, cB, poles]) m.setMatrixAt(i, M4);
+      cA.setColorAt(i, new THREE.Color(st[0])); cB.setColorAt(i, new THREE.Color(st[1]));
+    });
+    for (const m of [cA, cB, poles]) { m.count = par.length; m.castShadow = true; beachG.add(m); }
+    const box = (w, h, d) => { const b = new THREE.BoxGeometry(w, h, d); b.translate(0, h / 2, 0); return b; };
+    const matM = new THREE.InstancedMesh(box(1.9, 0.05, 1.3), lam({color: 0xffffff}), Math.max(1, mat2.length));
+    mat2.forEach(([x, y, cl], i) => { M4.compose(P3.set(x + V2[0] * 1.1, hAt(x, y) * VE + 0.05, -(y + V2[1] * 1.1)), Q4.setFromEuler(E3.set(0, yawB, 0)), S3.set(k1, k1, k1)); matM.setMatrixAt(i, M4); matM.setColorAt(i, new THREE.Color(cl)); });
+    matM.count = mat2.length; beachG.add(matM);
+    const bedB = new Builder(); bedB.add(box(0.7, 0.32, 1.9), '#3aa55a'); bedB.add(box(0.7, 0.55, 0.12), '#3aa55a', mat4(0, 0.3, -0.9, 0, 1, 1, 1, -0.5));
+    const bedM = new THREE.InstancedMesh(bedB.geo(), lam({vertexColors: true}), Math.max(1, beds.length * 2));
+    beds.forEach(([x, y], i) => { for (const s of [-1, 1]) { const bx = x + U2[0] * s * 0.55 + V2[0] * 0.6, by = y + U2[1] * s * 0.55 + V2[1] * 0.6; M4.compose(P3.set(bx, hAt(bx, by) * VE, -by), Q4.setFromEuler(E3.set(0, yawB + Math.PI / 2, 0)), S3.set(k1, k1, k1)); bedM.setMatrixAt(i * 2 + (s > 0 ? 1 : 0), M4); } });
+    bedM.count = beds.length * 2; bedM.castShadow = true; beachG.add(bedM);
+    const extra = new Builder();
+    for (let u = umin + 40; u < umax - 30; u += 130) {
+      let v = vmin; while (v < vmax && !inB(u, v + 4)) v += 2;
+      const [x, y] = P2(u, v + 6), gy = hAt(x, y) * VE;
+      extra.add(box(4, 2.6, 4), '#2b6fc6', mat4(x, gy, -y, yawB));
+      extra.add(new THREE.ConeGeometry(3.4, 1.6, 4), '#2b6fc6', mat4(x, gy + 3.4, -y, yawB + Math.PI / 4));
+      for (let t = 0; t < 4; t++) for (let s = 0; s < 6; s++) {
+        const tg2 = new THREE.TorusGeometry(0.55, 0.22, 6, 12); tg2.rotateX(Math.PI / 2);
+        const [tx, ty] = P2(u + 5 + t * 1.3, v + 5 + (t % 2) * 1.2);
+        extra.add(tg2, s % 2 ? '#ffb11f' : '#ff6a1f', mat4(tx, hAt(tx, ty) * VE + 0.25 + s * 0.42, -ty));
+      }
+    }
+    for (let u = umin + 120; u < umax - 60; u += 330) {
+      let v = vmax; while (v > vmin && !inB(u, v)) v -= 2;
+      const [x, y] = P2(u, v - 5), gy = hAt(x, y) * VE;
+      for (const [a, b2] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) extra.add(new THREE.CylinderGeometry(0.1, 0.1, 4, 5), '#f2f2f2', mat4(x + a * 0.8, gy + 2, -y + b2 * 0.8));
+      extra.add(box(2.4, 2, 2.4), '#e2332b', mat4(x, gy + 4, -y, yawB));
+      extra.add(box(2.8, 0.25, 2.8), '#ffffff', mat4(x, gy + 6, -y, yawB));
+    }
+    beachG.add(extra.mesh(mats.solid));
+    const ppl = [];
+    for (let t = 0; t < 5000 && ppl.length < 650; t++) {
+      const u = umin + rnd() * (umax - umin), v = vmin + rnd() * (vmax - vmin);
+      if (!inB(u, v)) continue;
+      if (inB(u, v + 8) && rnd() < 0.55) continue;
+      ppl.push(P2(u, v));
+    }
+    const bodyG = new THREE.CylinderGeometry(0.2, 0.24, 1.15, 6); bodyG.translate(0, 0.58, 0);
+    const headG = new THREE.SphereGeometry(0.17, 6, 5); headG.translate(0, 1.36, 0);
+    const n2 = Math.max(1, ppl.length);
+    const bodies = new THREE.InstancedMesh(bodyG, lam({color: 0xffffff}), n2), heads = new THREE.InstancedMesh(headG, lam({color: 0xe7b892}), n2);
+    const wear = ['#ffffff', '#e2332b', '#2456b8', '#222831', '#f2c84b', '#59b4e6', '#ff8fb1', '#3aa55a'].map(s => new THREE.Color(s));
+    ppl.forEach(([x, y], i) => { M4.compose(P3.set(x, hAt(x, y) * VE, -y), Q4.identity(), S3.set(1.3, 1.3, 1.3)); bodies.setMatrixAt(i, M4); heads.setMatrixAt(i, M4); bodies.setColorAt(i, wear[i % wear.length]); });
+    bodies.count = heads.count = ppl.length;
+    beachG.add(bodies, heads);
+  }
+
+  // seasons: per-species leaf colours, bare street and park trees in winter, camellias flowering in winter and spring,
+  // a seasonal tint on grass and forest floor, beach gear only in summer
+  const SC = {
+    1: {all: ['#4a7344', '#557d4a', '#45703f']},
+    2: {spring: ['#a9cf72', '#9cc566', '#b3d67e'], summer: ['#4f8a43', '#5b9450', '#4a7f3f'], autumn: ['#b8742f', '#a2632b', '#c99a3e', '#8e6a2f', '#7d8a3a'], winter: ['#7d6a58', '#86735f', '#6f5f50']},
+    3: {spring: ['#f8c8d8', '#f4b4c8', '#fbdde6'], summer: ['#5d9a4e', '#6aa457'], autumn: ['#d0552e', '#e07a35', '#b8432c']},
+    4: {spring: ['#b5d97a', '#a8d06c'], summer: ['#6aa84f', '#5f9c47'], autumn: ['#f2c230', '#f5d04a', '#e8b521']},
+    5: {spring: ['#a3d27c', '#97c86f'], summer: ['#4f8a43', '#5b9a4c'], autumn: ['#c8742f', '#b65a2a', '#d9a046']},
+    6: {all: ['#2f5f34', '#376b3a', '#2a5530']}
+  };
+  const GT = {spring: ['#b6dc86', 0.45], summer: ['#ffffff', 0], autumn: ['#b8954f', 0.6], winter: ['#a39b86', 0.8]};
+  const CC = {}, colr = h => CC[h] || (CC[h] = new THREE.Color(h));
+  seasonHook = ss => {
+    parts.crown.forEach(([x, y, z, ry, sxz, sy, ti], k) => {
+      const t = T[ti], sc = SC[t.sp], pal = sc.all || sc[ss] || sc.summer;
+      const bare = ss === 'winter' && !sc.all && !(t.sp === 2 && t.wood), f = ss === 'winter' && t.sp === 2 ? 0.62 : 1;
+      E3.set(0, ry, 0); Q4.setFromEuler(E3); M4.compose(P3.set(x, y, z), Q4, bare ? S3.set(0.001, 0.001, 0.001) : S3.set(sxz * f, sy * f, sxz * f));
+      crownM.setMatrixAt(k, M4); crownM.setColorAt(k, colr(pal[(ti * 7 + k) % pal.length]));
+    });
+    crownM.instanceMatrix.needsUpdate = true; crownM.instanceColor.needsUpdate = true;
+    brM.visible = ss === 'winter';
+    flM.visible = ss === 'winter' || ss === 'spring';
+    seasonU.seasonTint.value.set(GT[ss][0]); seasonU.seasonAmt.value = GT[ss][1];
+    beachG.visible = ss === 'summer';
+    renderer.shadowMap.needsUpdate = true;
+  };
+
+
+  // boats: yachts at The Bay 101, fishing boats at Cheongsapo and Mipo
+  const boatB = new Builder();
+  function boats(lat, lon, rad, n, yacht, dmin, dmax) {
+    const [cx, cy] = ll(lat, lon), put = [];
+    for (let t = 0; t < 3000 && put.length < n; t++) {
+      const x = cx + (rnd() - 0.5) * 2 * rad, y = cy + (rnd() - 0.5) * 2 * rad, d = seaDist(x, y);
+      if (isLand(x, y) || d < dmin || d > dmax || put.some(p => Math.hypot(p[0] - x, p[1] - y) < 13)) continue;
+      put.push([x, y]);
+      const m = mat4(x, 0.3, -y, rnd() * 6.28);
+      boatB.add(new THREE.BoxGeometry(yacht ? 10 : 8, 1.4, yacht ? 3.2 : 2.8), yacht ? '#fbfbf8' : (rnd() < 0.5 ? '#2a6fb8' : '#f2f2ee'), m);
+      boatB.add(new THREE.CylinderGeometry(0, yacht ? 1.6 : 1.4, 2.6, 4), yacht ? '#fbfbf8' : '#f2f2ee', mul(m, mat4(yacht ? 6.2 : 5.2, 0, 0, 0, 1, 1, 1, 0, -Math.PI / 2)));
+      boatB.add(new THREE.BoxGeometry(yacht ? 3.6 : 2.4, 1.6, yacht ? 2.2 : 2), yacht ? '#dfe6ea' : '#ffffff', mul(m, mat4(yacht ? -0.5 : -1.8, 1.4, 0)));
+      if (yacht) boatB.add(new THREE.CylinderGeometry(0.08, 0.1, 14, 5), '#e8e8e8', mul(m, mat4(0.8, 7.5, 0)));
+    }
+  }
+  boats(35.15658, 129.15205, 170, 14, true, 8, 70);
+  boats(35.1600, 129.1912, 110, 8, false, 6, 60);
+  boats(35.15842, 129.1706, 90, 5, false, 6, 50);
+  if (boatB.P.length) scene.add(boatB.mesh(mats.solid));
+
+  // rails: continuous spline track for the beach train, twin-pipe guideway on Y-columns for the sky capsules
+  status('철길을 놓는 중…'); await frame();
+  const trk = new Builder();
+  const sleepers = [];
+  for (const p of bluePaths) {
+    trk.add(ribbon(p, 0, 4.8, 0.55, -1.2), '#8b8178');
+    for (const o of [-0.72, 0.72]) trk.add(ribbon(p, o, 0.18, 0.95, 0.62), '#9aa1a8');
+    for (let s = 0; s < p.len; s += 1.25) { const a = along(p, s), b = along(p, Math.min(p.len, s + 0.6)); sleepers.push([a, Math.atan2(-(b.z - a.z), b.x - a.x)]); }
+  }
+  for (const r of railPaths) if (r.h > 0) {
+    const vp = mkPath(r.xy, smoothArr(r.xy.map(([x, y]) => Math.max(hAt(x, y), 0) + r.h), 6));
+    trk.add(ribbon(vp, 0, 10, 0, -1.8 * VE), '#cfcac0');
+    for (let s = 15; s < vp.len - 5; s += 32) { const a = along(vp, s); trk.add(new THREE.BoxGeometry(2.4, a.y + 6, 2.4), '#c4bfb5', mat4(a.x, (a.y - 6) / 2 - 1.8 * VE, a.z)); }
+  }
+  if (capPath) {
+    const cp = capPath;
+    trk.add(ribbon(cp, 0, 1.5, -0.5, -1.4), '#cfd5da');
+    const sub = cp.p.filter((_, i) => i % 3 === 0 || i === cp.p.length - 1);
+    for (const o of [-0.62, 0.62]) {
+      const off = sub.map((v, i) => {
+        const a = sub[Math.max(0, i - 1)], b = sub[Math.min(sub.length - 1, i + 1)]; const tx = b.x - a.x, tz = b.z - a.z, l = Math.hypot(tx, tz) || 1;
+        return new THREE.Vector3(v.x - tz / l * o, v.y - 0.2, v.z + tx / l * o);
+      });
+      trk.add(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(off), off.length * 2, 0.3, 6, false), '#e4e9ed');
+    }
+    for (let s = 6; s < cp.len - 3; s += 22) {
+      const a = along(cp, s), b = along(cp, s + 1), yaw = Math.atan2(-(b.z - a.z), b.x - a.x), gy = hAt(a.x, -a.z) * VE;
+      const hh = a.y - 1.4 - gy;
+      if (hh > 0.5) trk.add(new THREE.CylinderGeometry(0.42, 0.5, hh, 8), '#dfe3e6', mat4(a.x, gy + hh / 2, a.z));
+      trk.add(new THREE.BoxGeometry(0.7, 0.6, 2.8), '#dfe3e6', mat4(a.x, a.y - 1.6, a.z, yaw));
+      for (const sd2 of [-1, 1]) trk.add(new THREE.CylinderGeometry(0.16, 0.16, 2.2, 5), '#dfe3e6', mul(mat4(a.x, a.y - 2.6, a.z, yaw), mat4(0, 0, sd2 * 0.7, 0, 1, 1, 1, sd2 * 0.55)));
+    }
+  }
+  if (trk.P.length) scene.add(trk.mesh(lam({vertexColors: true, side: THREE.DoubleSide})));
+  const slM = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.18, 2.5), lam({color: 0x6e5a48}), Math.max(1, sleepers.length));
+  sleepers.forEach(([a, yaw], i) => { M4.compose(P3.set(a.x, a.y + 0.62, a.z), Q4.setFromEuler(E3.set(0, yaw, 0)), S3.set(1, 1, 1)); slM.setMatrixAt(i, M4); });
+  slM.count = sleepers.length; slM.receiveShadow = true; scene.add(slM);
+
+  // beach train: white cars, blue stripe, wide sea-facing window band
+  if (bluePaths[0] && bluePaths[0].len > 200) {
+    const carB = new Builder();
+    carB.add(new THREE.BoxGeometry(15, 0.7, 2.9), '#33373b', mat4(0, 1.2, 0));
+    carB.add(new THREE.BoxGeometry(15, 2.9, 3.1), '#f3f5f7', mat4(0, 3, 0));
+    carB.add(new THREE.BoxGeometry(14.2, 1.25, 3.16), '#22384a', mat4(0, 3.4, 0));
+    carB.add(new THREE.BoxGeometry(15.02, 0.42, 3.16), '#1f6fb8', mat4(0, 2.1, 0));
+    carB.add(new THREE.BoxGeometry(14.6, 0.3, 2.8), '#d9dde1', mat4(0, 4.6, 0));
+    const carG = carB.geo();
+    const cars = [0, 1, 2].map(() => { const m = new THREE.Mesh(carG, mats.solid); scene.add(m); return m; });
+    movers.push({path: bluePaths[0], items: cars, gap: 15.6, speed: 9, s: Math.min(bluePaths[0].len * 0.2, 400), bounce: true, lift: 0.9});
+  }
+  // sky capsules: small boxy cabins with big windows riding on top of the guideway
+  if (capPath) {
+    const pc = ['#ffc21a', '#e2332b', '#2f8fd8', '#38b37a', '#ff8fb1'];
+    const podG = pc.map(cl => { const b2 = new Builder();
+      b2.add(new THREE.BoxGeometry(2.9, 0.4, 1.8), '#3a3f44', mat4(0, 0.3, 0));
+      b2.add(new THREE.BoxGeometry(3, 2.3, 2), cl, mat4(0, 1.65, 0));
+      b2.add(new THREE.BoxGeometry(3.04, 1.0, 2.04), '#2b3a46', mat4(0, 2.0, 0));
+      b2.add(new THREE.BoxGeometry(2.8, 0.22, 1.8), '#ffffff', mat4(0, 2.9, 0));
+      return b2.geo(); });
+    const pods = Array.from({length: 26}, (_, i) => { const m = new THREE.Mesh(podG[i % podG.length], mats.solid); scene.add(m); return m; });
+    movers.push({path: capPath, items: pods, gap: capPath.len / 26, speed: 3, s: 0, loop: true, lift: 0.1});
+  }
+
+  // subway: entrance canopies on the street, roofs over the Donghae line stations
+  {
+    const LC = {'2': '#81BF48', D: '#003DA5'}, eb = new Builder(), S = 1.3;
+    for (const [x, y, si] of MET.ex) {
+      const s = MET.st[si], gy = hAt(x, y) * VE, B = mat4(x, gy, -y, Math.atan2(s[3] - y, s[2] - x));
+      const put = (g, c, u, h, z) => eb.add(g, c, mul(B, mat4(u, h, z)));
+      put(new THREE.BoxGeometry(8 * S, 0.3, 4 * S), '#9b9a94', 0, 0.15, 0);
+      for (const z of [-1.9 * S, 1.9 * S]) {
+        put(new THREE.BoxGeometry(8 * S, 1.1 * VE, 0.35), '#c4bdb2', 0, 0.55 * VE, z);
+        for (const u of [-3.6 * S, 3.6 * S]) put(new THREE.BoxGeometry(0.25, 3 * VE, 0.25), '#6d7378', u, 1.5 * VE, z);
+        put(new THREE.BoxGeometry(8.6 * S, 0.5, 0.25), LC[s[1]], 0, 3 * VE - 0.1, z * 1.2);
+      }
+      put(new THREE.BoxGeometry(8.6 * S, 0.25, 4.6 * S), '#b4dcec', 0, 3 * VE + 0.1, 0);
+      put(new THREE.BoxGeometry(0.35, 3.6 * VE, 0.35), '#3b4248', -4.8 * S, 1.8 * VE, 2.4 * S);
+      put(new THREE.BoxGeometry(1.2, 1.2, 1.2), LC[s[1]], -4.8 * S, 3.6 * VE + 0.6, 2.4 * S);
+      const lp = new THREE.Vector3(-4.8 * S, 3.6 * VE + 1.6, 2.4 * S).applyMatrix4(B); lights.push([lp.x, lp.y, lp.z, 0.45]);
+    }
+    // Donghae line stations sit on the surface or a viaduct: a long platform roof over the nearest track
+    for (const s of MET.st) {
+      if (s[1] !== 'D') continue;
+      let best = 1e9, bh = 0, bd = [1, 0];
+      for (const r of D.rails) { if (r.k !== 'rail') continue; for (let i = 0; i + 3 < r.p.length; i += 2) {
+        const ax = r.p[i], ay = r.p[i + 1], dx = r.p[i + 2] - ax, dy = r.p[i + 3] - ay, l2 = dx * dx + dy * dy || 1, t = Math.max(0, Math.min(1, ((s[2] - ax) * dx + (s[3] - ay) * dy) / l2)), d = Math.hypot(s[2] - ax - dx * t, s[3] - ay - dy * t);
+        if (d < best) { best = d; bh = r.h; bd = [dx, dy]; } } }
+      if (best > 60) continue;
+      const gy = hAt(s[2], s[3]) * VE, B = mat4(s[2], gy + bh * VE, -s[3], Math.atan2(bd[1], bd[0]));
+      for (const z of [-7, 7]) { eb.add(new THREE.BoxGeometry(150, 1.2, 4.5), '#cfc9bf', mul(B, mat4(0, 0.9, z))); for (let u = -66; u <= 66; u += 22) eb.add(new THREE.BoxGeometry(0.4, 5 * VE, 0.4), '#7b8288', mul(B, mat4(u, 2.5 * VE, z))); }
+      eb.add(new THREE.BoxGeometry(154, 0.8, 21), '#e9eef1', mul(B, mat4(0, 5 * VE + 0.4, 0)));
+      eb.add(new THREE.BoxGeometry(154, 1.2, 0.4), LC.D, mul(B, mat4(0, 5 * VE, 10.6)));
+      eb.add(new THREE.BoxGeometry(154, 1.2, 0.4), LC.D, mul(B, mat4(0, 5 * VE, -10.6)));
+    }
+    scene.add(eb.mesh(mats.solid));
+  }
+
+  // Haeundae Green Railway: benches, lamps and a stretch of the old Donghae Nambu line kept beside the walkway
+  {
+    const gb = new Builder(), gp = mkPath(GRW, GRW.map(([x, y]) => hAt(x, y))), A = new THREE.Vector3(), Bv = new THREE.Vector3();
+    const fr = (s, off) => { along(gp, s - 1, A); along(gp, s + 1, Bv); const dx = Bv.x - A.x, dy = -(Bv.z - A.z), l = Math.hypot(dx, dy) || 1, x = (A.x + Bv.x) / 2 - dy / l * off, y = -(A.z + Bv.z) / 2 + dx / l * off; return {x, y, gy: hAt(x, y) * VE, ry: Math.atan2(dy, dx)}; };
+    for (let s = 20; s < gp.len - 10; s += 46) {
+      const f = fr(s, -3.6), B = mat4(f.x, f.gy, -f.y, f.ry);
+      gb.add(new THREE.BoxGeometry(1.9, 0.14, 0.55), '#8d6a48', mul(B, mat4(0, 0.5 * VE, 0)));
+      gb.add(new THREE.BoxGeometry(1.9, 0.55, 0.1), '#8d6a48', mul(B, mat4(0, 0.5 * VE + 0.4, -0.3)));
+      for (const u of [-0.8, 0.8]) gb.add(new THREE.BoxGeometry(0.12, 0.5 * VE, 0.5), '#3f4448', mul(B, mat4(u, 0.25 * VE, 0)));
+    }
+    for (let s = 8; s < gp.len; s += 32) {
+      const f = fr(s, 3.9);
+      gb.add(new THREE.BoxGeometry(0.18, 4.2 * VE, 0.18), '#4a5258', mat4(f.x, f.gy + 2.1 * VE, -f.y));
+      lights.push([f.x, f.gy + 4.2 * VE + 0.35, -f.y, 0.42]);
+    }
+    // kept rails: two rusty rails on sleepers for 60 m in the eastern part, with an information board
+    const s0 = gp.len - 430;
+    for (let s = s0; s < s0 + 60; s += 0.8) {
+      const f = fr(s, 5.6), B = mat4(f.x, f.gy, -f.y, f.ry);
+      gb.add(new THREE.BoxGeometry(0.26, 0.18, 2.5), '#6e5a49', mul(B, mat4(0, 0.25, 0)));
+      for (const z of [-0.75, 0.75]) gb.add(new THREE.BoxGeometry(0.85, 0.22, 0.14), '#7a4e36', mul(B, mat4(0, 0.45, z)));
+    }
+    {
+      const f = fr(s0 - 4, 7.4), B = mat4(f.x, f.gy, -f.y, f.ry + Math.PI / 2);
+      for (const u of [-0.8, 0.8]) gb.add(new THREE.BoxGeometry(0.12, 1.3 * VE, 0.12), '#3f4448', mul(B, mat4(u, 0.65 * VE, 0)));
+      gb.add(new THREE.BoxGeometry(2, 1.1 * VE, 0.12), '#2f5d46', mul(B, mat4(0, 1.6 * VE, 0)));
+    }
+    scene.add(gb.mesh(mats.solid));
+  }
+
+  // GoEun Museum of Photography: the low museum between the apartment towers (exhibition upstairs, photo library below)
+  {
+    const R = pts(MET.go); let e = 0, el = 0;
+    for (let i = 0; i < R.length; i++) { const [ax, ay] = R[i], [bx, by] = R[(i + 1) % R.length], l = Math.hypot(bx - ax, by - ay); if (l > el) { el = l; e = i; } }
+    const [ax, ay] = R[e], [bx, by] = R[(e + 1) % R.length], [cx2, cy2] = R[(e + 2) % R.length], wid = Math.hypot(cx2 - bx, cy2 - by);
+    const cx = R.reduce((s, p) => s + p[0], 0) / R.length, cy = R.reduce((s, p) => s + p[1], 0) / R.length, gy = Math.min(...R.map(([x, y]) => hAt(x, y))) * VE;
+    const B = mat4(cx, gy, -cy, Math.atan2(by - ay, bx - ax)), mb = new Builder();
+    mb.add(new THREE.BoxGeometry(el, 4.4 * VE, wid), '#f1eee8', mul(B, mat4(0, 6.4 * VE, 0)));
+    mb.add(new THREE.BoxGeometry(el + 0.6, 0.6, wid + 0.6), '#d2cdc4', mul(B, mat4(0, 8.6 * VE + 0.3, 0)));
+    mb.add(new THREE.BoxGeometry(el - 2, 0.2, wid - 2), '#b9b3a9', mul(B, mat4(0, 8.6 * VE + 0.7, 0)));
+    scene.add(mb.mesh(mats.solid));
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(el - 1.4, 4.2 * VE, wid - 1.4), mats.glass); gl.applyMatrix4(mul(B, mat4(0, 2.1 * VE, 0))); gl.castShadow = gl.receiveShadow = true; scene.add(gl);
+    // exhibition banner on both long sides: framed photographs and the museum name
+    const cv = mkCanvas(1024, 128), c = cv.getContext('2d');
+    c.fillStyle = '#1e1f22'; c.fillRect(0, 0, 1024, 128);
+    const ph = [['#9cc6e4', '#2b6189', '#e9f2f7'], ['#f4b77c', '#6d4a7d', '#ffe2b8'], ['#d9d9d9', '#3b3b3b', '#f5f5f5'], ['#a8d08f', '#2f6a4a', '#eaf4e0']];
+    ph.forEach(([t, b, h], i) => {
+      const x = 14 + i * 134; c.fillStyle = '#f4f1ea'; c.fillRect(x, 12, 122, 104);
+      const g = c.createLinearGradient(0, 22, 0, 106); g.addColorStop(0, t); g.addColorStop(0.55, h); g.addColorStop(0.56, b); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(x + 8, 20, 106, 88);
+    });
+    c.fillStyle = '#fff'; c.font = '700 46px "Noto Sans KR", sans-serif'; c.textBaseline = 'middle'; c.fillText('고은사진미술관', 562, 50);
+    c.fillStyle = '#c9c9c9'; c.font = '500 22px "Noto Sans KR", sans-serif'; c.fillText('GoEun Museum of Photography', 564, 94);
+    const tx = new THREE.CanvasTexture(cv); tx.anisotropy = 4;
+    const bm = lam({map: tx, emissiveMap: tx, emissive: 0xffffff, emissiveIntensity: 0}); mats.signLit.push(bm);
+    for (const sd of [1, -1]) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(el * 0.8, el * 0.8 / 8), bm);
+      p.applyMatrix4(mul(B, mat4(0, 6.4 * VE, sd * (wid / 2 + 0.06), sd > 0 ? 0 : Math.PI))); scene.add(p);
+    }
+  }
+
+  // lamps: market signs and lighthouse lanterns
+  const lampM = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), mats.lamp, Math.max(1, lights.length));
+  lights.forEach(([x, y, z, r], i) => { M4.compose(P3.set(x, y, z), Q4.identity(), S3.set(r, r, r)); lampM.setMatrixAt(i, M4); });
+  lampM.count = lights.length; scene.add(lampM);
+  status('거의 다 됐습니다…'); await frame();
+}
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+function placeMovers(dt) {
+  for (const mv of movers) {
+    const p = mv.path;
+    mv.s += mv.speed * dt;
+    if (mv.bounce) { const span = mv.gap * mv.items.length; if (mv.s > p.len - 8) mv.speed = -Math.abs(mv.speed); if (mv.s < span + 8) mv.speed = Math.abs(mv.speed); }
+    mv.items.forEach((m, i) => {
+      const s = mv.loop ? (((mv.s + i * mv.gap) % p.len) + p.len) % p.len : mv.s - i * mv.gap;
+      along(p, s + 5, _a); along(p, s - 5, _b);
+      m.position.set((_a.x + _b.x) / 2, (_a.y + _b.y) / 2 + mv.lift, (_a.z + _b.z) / 2);
+      m.rotation.y = Math.atan2(-(_a.z - _b.z), _a.x - _b.x);
+    });
+  }
+}
+
+/* ---------- theme ---------- */
+const isDark = () => { const n = document.documentElement.dataset.night; if (n) return n === 'on'; const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function applyTheme() {
+  const nb = $('night'); if (nb) nb.setAttribute('aria-pressed', isDark());
+  const dk = isDark();
+  hemi.intensity = dk ? 0.2 : 0.55; hemi.color.set(dk ? 0x6d8fbf : 0xe4f2ff); hemi.groundColor.set(dk ? 0x1d2430 : 0x9a8a74);
+  sun.intensity = dk ? 0.22 : 0.62; sun.color.set(dk ? 0x9fb7ff : 0xfff1dc);
+  if (mats.ground) mats.ground.emissiveIntensity = dk ? 0.55 : 0;
+  for (const m of mats.fac || []) m.emissiveIntensity = dk ? 0.9 : 0;
+  for (const m of mats.signLit || []) m.emissiveIntensity = dk ? 0.85 : 0;
+  if (mats.cross) mats.cross.emissiveIntensity = dk ? 1.2 : 0;
+  for (const k of ['glass', 'lamp', 'ledRoof', 'cone']) if (mats[k]) mats[k].emissiveIntensity = dk ? (k === 'lamp' ? 1 : 0.7) : 0;
+  if (mats.water) { mats.water.color.set(dk ? 0x0b3d66 : 0x1c86c2); mats.water.opacity = dk ? 0.55 : 0.38; }
+}
+new MutationObserver(applyTheme).observe(document.documentElement, {attributes: true, attributeFilter: ['data-theme', 'data-night']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+
+/* ---------- camera ---------- */
+let anim = null, cur = -1;
+const ease = t => t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2;
+let cov = {r: 0, b: 0};
+const effAspect = () => (innerWidth - cov.r) / (innerHeight - cov.b);
+function viewFor(l) {
+  const gy = hAt(l.x, l.y) * VE, lift = l.id === 'lct' ? 260 : l.id === 'marine-city' ? 180 : 0;
+  const tgt = new THREE.Vector3(l.x, gy + lift, -l.y);
+  const az = l.az * Math.PI / 180, el = l.el * Math.PI / 180, d = l.d * (effAspect() < 1 ? 1.45 : 1);
+  return {tgt, cam: new THREE.Vector3(tgt.x + d * Math.sin(az) * Math.cos(el), tgt.y + d * Math.sin(el), tgt.z + d * Math.cos(az) * Math.cos(el))};
+}
+function overview() {
+  const fov = camera.fov * Math.PI / 180, a = effAspect();
+  const need = Math.max((W * 0.56) / (Math.tan(fov / 2) * a), (H * 0.6) / Math.tan(fov / 2));
+  const d = Math.min(need, 14000), el = 50 * Math.PI / 180;
+  const tgt = new THREE.Vector3(0, 0, a < 1 ? 300 : 150);
+  return {tgt, cam: new THREE.Vector3(0, tgt.y + d * Math.sin(el), tgt.z + d * Math.cos(el))};
+}
+function fly(v, instant, ms) {
+  if (instant || reduce) { camera.position.copy(v.cam); controls.target.copy(v.tgt); controls.update(); anim = null; return; }
+  anim = {t0: performance.now(), ms: ms || 1700, c0: camera.position.clone(), t0v: controls.target.clone(), c1: v.cam, t1: v.tgt, lift: camera.position.distanceTo(v.cam) * 0.18};
+}
+controls.addEventListener('start', () => { anim = null; if (window.pauseTour) pauseTour(); });
+controls.addEventListener('change', () => {
+  const t = controls.target;
+  t.x = Math.max(XMIN, Math.min(XMAX, t.x)); t.z = Math.max(-YMAX, Math.min(-YMIN, t.z)); t.y = Math.max(-20, Math.min(1100, t.y));
+});
+
+/* ---------- UI ---------- */
+const list = $('list'), pins = $('pins');
+const GR = [['c', '바닷가', '#ff5a36'], ['d', '해운대 도심', '#d6337f'], ['m', '센텀 · 수영만', '#6a55e0'], ['i', '좌동 · 장산', '#2f9a52']];
+const gcol = g => GR.find(r => r[0] === g)[2];
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
+const item = (l, i) => `<button type="button" data-i="${i}" style="--g:${gcol(l.g)}" aria-current="false"><i></i>${l.n}</button>`;
+list.innerHTML = GR.map(([g, name, c]) => `<h2 style="--g:${c}">${name}</h2>` + L.map((l, i) => l.g === g ? item(l, i) : '').join('')).join('');
+pins.innerHTML = L.map((l, i) => `<button type="button" class="pin" style="--g:${gcol(l.g)}" data-i="${i}" aria-current="false" aria-label="${l.n}"><i></i><span>${l.p}</span></button>`).join('');
+const linkBtns = bk => bk.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('');
+
+/* ---------- seasons ---------- */
+const SEAS = [['spring', '봄'], ['summer', '여름'], ['autumn', '가을'], ['winter', '겨울']];
+let season = (m => m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter')(new Date().getMonth() + 1);
+$('season').innerHTML = SEAS.map(([k, n]) => `<button type="button" data-s="${k}" aria-pressed="false">${n}</button>`).join('') + '<span class="sep" aria-hidden="true"></span><button type="button" id="night" aria-pressed="false"><span aria-hidden="true">☾</span>야경</button><button type="button" id="metro" aria-pressed="true">지하철</button>';
+// night view: the button overrides the page's light/dark mode; tours switch to night for evening stops
+let userNight = null;
+const nightAttr = on => { if (on == null) delete document.documentElement.dataset.night; else document.documentElement.dataset.night = on ? 'on' : 'off'; };
+$('night').addEventListener('click', () => { userNight = !isDark(); nightAttr(userNight); });
+const SUNSET = {spring: 18.5, summer: 19.5, autumn: 18, winter: 17.5};
+function tourNight(c, id) {
+  const pr = c.plan.find(p => p[1] === id); if (!pr || c.v[0] === 'no') return;
+  const m = /^(\d+):(\d+)/.exec(pr[0]);
+  if (pr[0] === '저녁') nightAttr(true);
+  else if (m) nightAttr(+m[1] + m[2] / 60 >= SUNSET[c.se || season]);
+}
+function setSeason(s) {
+  season = s;
+  $('season').querySelectorAll('button[data-s]').forEach(b => b.setAttribute('aria-pressed', b.dataset.s === s));
+  seasonHook(s);
+}
+$('season').addEventListener('click', e => { const b = e.target.closest('button[data-s]'); if (b) setSeason(b.dataset.s); });
+
+/* ---------- tours ---------- */
+// plan rows: [time, landmark id or null, what to do]; v: [ok|no, verdict]
+const COURSES = [
+  {t: 'area', n: '해안 산책 코스', d: '마린시티 바닷가에서 동백섬과 해수욕장을 지나 청사포·달맞이길까지',
+   s: ['movie-st', 'marine-city', 'bay101', 'dongbaek', 'beach', 'aquarium', 'lct', 'blueline', 'cheongsapo', 'dalmaji'],
+   v: ['ok', '하루 가능 · 약 10시간 (빠듯함)'], walk: '걷는 거리 약 8~9km + 스카이캡슐',
+   plan: [['09:00', 'movie-st', '영화의 거리에서 마린시티까지 바닷가 산책 (약 40분)'], ['10:00', 'bay101', '더베이101 → 동백섬 해안 산책로, 누리마루 관람 (약 1시간 30분)'],
+     ['11:40', 'beach', '해수욕장 따라 걷고 점심'], ['13:30', 'aquarium', '씨라이프 부산아쿠아리움 (약 1시간 30분)'], ['15:20', 'lct', '엘시티 부산엑스더스카이 전망대 (약 1시간)'],
+     ['16:40', 'blueline', '미포 정거장에서 스카이캡슐(막차 18:00)이나 해변열차로 청사포'], ['17:30', 'cheongsapo', '청사포 등대와 다릿돌전망대'], ['18:30', 'dalmaji', '달맞이길로 올라 해월정에서 해 질 녘 (오르막 걸어서 약 30분)']],
+   tips: ['아쿠아리움과 전망대를 둘 다 넣으면 빠듯합니다. 하나만 고르면 여유가 생깁니다.', '스카이캡슐은 30분 단위로 예약하고, 주말과 해 질 녘은 일찍 매진됩니다.', '누리마루는 매월 첫째 월요일에 쉽니다(안내 사이트 기준).']},
+  {t: 'area', n: '해운대 도심 골목 코스', d: '옛 해운대역 골목에서 시장과 온천거리를 지나 바다까지',
+   s: ['haeridan', 'gunam', 'market', 'onsen', 'aquarium', 'beach'],
+   v: ['ok', '하루 여유 · 반나절도 가능'], walk: '걷는 거리 약 2km',
+   plan: [['10:00', 'haeridan', '해리단길 카페 골목 (지하철 2호선 해운대역 바로 뒤)'], ['11:00', 'gunam', '구남로를 따라 바다 쪽으로'], ['11:30', 'market', '해운대시장 점심 (분식·곰장어·국밥)'],
+     ['13:00', 'onsen', '온천 목욕 (1~2시간)'], ['15:00', 'aquarium', '아쿠아리움 (약 1시간 30분)'], ['16:40', 'beach', '해수욕장 산책, 해 질 녘']],
+   tips: ['모든 명소가 지하철 2호선 해운대역에서 걸어서 15분 안쪽입니다.', '시장은 점포마다 쉬는 날이 다릅니다.']},
+  {t: 'area', n: '센텀 · 수영만 문화 코스', d: '수영강변 공원과 영화·공연·전시 시설, 옛 철길과 요트 항구',
+   s: ['apec', 'cinema', 'sohyang', 'shinsegae', 'bexco', 'greenrail', 'goeun', 'yacht', 'movie-st'],
+   v: ['ok', '하루 가능 · 약 8시간 (월요일은 피하기)'], walk: '걷는 거리 약 6km',
+   plan: [['10:00', 'apec', 'APEC나루공원 강변 산책 (지하철 2호선 센텀시티역)'], ['10:40', 'cinema', '영화의전당 빅루프 아래 둘러보기 (영화를 보면 2시간 더)'], ['11:20', 'sohyang', '소향씨어터 (공연은 주로 저녁)'],
+     ['11:40', 'shinsegae', '신세계 센텀시티 점심·쇼핑'], ['13:40', 'bexco', '부산시립미술관·이우환공간'], ['15:20', 'greenrail', '그린레일웨이 옛 철길 산책'],
+     ['16:10', 'goeun', '고은사진미술관 (입장 17:30 마감)'], ['17:10', 'yacht', '수영만 요트경기장'], ['17:40', 'movie-st', '영화의 거리에서 광안대교 야경']],
+   tips: ['부산시립미술관과 고은사진미술관이 둘 다 월요일에 쉽니다.', '스파랜드(기본 4시간), 영화 상영, 저녁 공연을 모두 넣으면 하루에 끝나지 않습니다. 하나만 고르세요.']},
+  {t: 'area', n: '좌동 · 장산 코스', d: '달맞이 언덕 아침 산책, 장산 등산, 저녁 공연',
+   s: ['dalmaji', 'daecheon', 'jangsan', 'culture'],
+   v: ['ok', '하루 가능 · 대부분 등산'], walk: '장산 순환 약 7km + 버스·택시',
+   plan: [['08:30', 'dalmaji', '달맞이길·해월정 아침 산책'], ['09:30', 'daecheon', '버스나 택시로 대천공원 (약 15분)'], ['10:00', 'jangsan', '장산 정상 왕복 등산 (3~4시간, 억새밭·폭포)'],
+     ['14:30', null, '대천공원으로 내려와 점심, 휴식'], ['저녁', 'culture', '해운대문화회관 공연 (공연 있는 날만 · 일정 확인)']],
+   tips: ['등산은 오전에 시작해 해 지기 전에 내려오세요.', '장산 일부 구간은 군부대 시설 때문에 출입이 제한됩니다.']},
+  {t: 'area', n: '해운대 한 바퀴', d: '25곳 전체를 도는 코스. 실제로는 사흘에 나눠 다니길 권합니다',
+   s: ['apec', 'cinema', 'sohyang', 'shinsegae', 'bexco', 'greenrail', 'goeun', 'yacht', 'movie-st', 'marine-city', 'bay101', 'dongbaek', 'beach', 'aquarium', 'gunam', 'market', 'onsen', 'haeridan', 'lct', 'blueline', 'cheongsapo', 'dalmaji', 'daecheon', 'jangsan', 'culture'],
+   v: ['no', '하루 불가 · 3일 권장'], walk: '걷는 거리 20km 이상 + 장산 등산 3~4시간',
+   plan: [['1일차', null, '센텀 · 수영만 문화 코스'], ['2일차', null, '해안 산책 코스'], ['3일차', null, '오전 해운대 도심 골목 코스 → 오후 대천공원·장산 등산 → 저녁 해운대문화회관']],
+   tips: ['유료 시설 관람 시간만 더해도 6시간이 넘고, 장산 등산까지 넣으면 하루에 끝낼 수 없습니다.']},
+
+  {t: 'season', se: 'spring', n: '봄 · 벚꽃 해안길', d: '옛 철길과 해변열차, 벚꽃 터널 달맞이길',
+   when: '벚꽃 보통 3월 말~4월 초 (해마다 다름) · 5월 중순 모래축제',
+   s: ['greenrail', 'blueline', 'cheongsapo', 'dalmaji', 'beach'],
+   v: ['ok', '하루 가능 · 약 7시간'], walk: '걷는 거리 약 7km + 해변열차',
+   plan: [['10:00', 'greenrail', '그린레일웨이 옛 철길 따라 미포까지 (약 50분)'], ['11:00', 'blueline', '미포에서 해변열차로 청사포'], ['11:30', 'cheongsapo', '청사포 점심, 다릿돌전망대'],
+     ['13:30', 'dalmaji', '달맞이길 벚꽃 터널 걷기 (벚나무 1,200여 그루, 약 5km)'], ['16:00', 'beach', '해수욕장 산책 (5월 중순이면 모래축제)']],
+   ev: [['해운대 모래축제 · 2026년 5/15~18 (2027년 일정 미발표)', 'https://www.busan.go.kr/eng/bsevents/1725994']],
+   tips: ['벚꽃 철 주말에는 달맞이길 공영주차장이 일찍 찹니다. 대중교통이 편합니다.']},
+  {t: 'season', se: 'summer', n: '여름 · 바다와 야경', d: '해수욕장 물놀이, 아쿠아리움, 요트에서 보는 야경',
+   when: '해수욕장 개장 기간 (2026년 6/26~9/15)',
+   s: ['beach', 'aquarium', 'gunam', 'market', 'bay101', 'movie-st'],
+   v: ['ok', '하루 가능 · 약 11시간'], walk: '걷는 거리 약 3km',
+   plan: [['09:00', 'beach', '해수욕장 물놀이 (개장 기간 09:00~18:00)'], ['12:30', 'aquarium', '한낮 더위는 아쿠아리움에서 (약 1시간 30분)'], ['14:30', 'gunam', '구남로 산책'],
+     ['15:00', 'market', '해운대시장 간식, 이른 저녁'], ['18:00', 'bay101', '더베이101에서 요트투어 (약 50~60분)'], ['20:00', 'movie-st', '영화의 거리에서 마린시티·광안대교 야경']],
+   tips: ['요트투어는 업체마다 출항 시간과 요금이 다르니 예약 전에 확인하세요.', '청사포 다릿돌전망대는 여름엔 밤 10시까지 열립니다.']},
+  {t: 'season', se: 'autumn', n: '가을 · 억새와 영화', d: '오전엔 장산 억새밭, 오후엔 미술관과 영화의전당',
+   when: '억새는 가을 · 10월 초 부산국제영화제 (2026년 10/6~15)',
+   s: ['daecheon', 'jangsan', 'bexco', 'cinema', 'apec'],
+   v: ['ok', '하루 가능 · 약 11시간 (체력 필요)'], walk: '장산 등산 + 지하철 2호선',
+   plan: [['08:30', 'daecheon', '대천공원 출발 (지하철 2호선 장산역)'], ['09:00', 'jangsan', '장산 정상 억새밭 등산 (왕복 3~4시간)'], ['13:30', null, '장산역 → 센텀시티역 지하철 이동, 점심'],
+     ['15:00', 'bexco', '부산시립미술관 (월요일 휴관)'], ['17:00', 'cinema', '영화의전당에서 영화 한 편'], ['19:30', 'apec', 'APEC나루공원 강변 야경']],
+   ev: [['부산국제영화제 (2027년 일정 미발표)', 'https://www.biff.kr']],
+   tips: ['영화제 기간에는 표가 빨리 매진됩니다. 상영 시간표가 나오면 바로 예매하세요.']},
+  {t: 'season', se: 'winter', n: '겨울 · 빛축제와 온천', d: '온천으로 몸을 녹이고, 해 질 녘 전망대와 빛축제',
+   when: '해운대 빛축제 2026.11.28~2027.1.10',
+   s: ['onsen', 'market', 'lct', 'gunam', 'beach'],
+   v: ['ok', '반나절 · 오후부터 밤까지'], walk: '걷는 거리 약 2.5km',
+   plan: [['14:00', 'onsen', '온천 목욕으로 몸 녹이기 (1~2시간)'], ['16:00', 'market', '해운대시장 어묵·국밥'], ['17:00', 'lct', '엘시티 전망대에서 해 질 녘'],
+     ['18:30', 'gunam', '구남로 해운대 빛축제 (18:00~23:00 · 무료)'], ['19:30', 'beach', '해수욕장 빛 조형물과 밤바다']],
+   ev: [['해운대 빛축제 안내 (부산시)', 'https://www.busan.go.kr/eng/bsnews01/1765134'], ['해운대 북극곰축제 2027.1.16~17 참가 신청 (이벤터스 · 12/28 마감)', 'https://event-us.kr/bearbusan40/event/139919']],
+   tips: ['겨울엔 해가 일찍 집니다. 전망대는 해 지기 30분 전쯤 올라가세요.']}
+];
+const dwell = l => reduce ? 12000 : Math.max(9000, Math.min(15000, l.t.length * 80));
+COURSES.forEach(c => {
+  c.i = c.s.map(id => L.findIndex(l => l.id === id));
+  let ms = 0; c.i.forEach(li => { ms += dwell(L[li]) + 2600; });
+  c.min = Math.max(1, Math.round(ms / 60000));
+  const seen = new Set(); c.bk = [];
+  for (const li of c.i) for (const b of L[li].bk || []) if (!seen.has(b[1])) { seen.add(b[1]); c.bk.push([L[li].p + ' · ' + b[0], b[1]]); }
+});
+const crCard = (c, k) => `<button type="button" class="crs" data-c="${k}" aria-current="false"><b>${c.n}</b><em class="vd ${c.v[0]}">${c.v[1]}</em><span>${c.i.length}곳 · ${c.walk}</span><small>${c.i.map(i => L[i].p).join(' → ')}</small></button>`;
+$('crlist').innerHTML = '<h4>지역 코스</h4>' + COURSES.map((c, k) => c.t === 'area' ? crCard(c, k) : '').join('') + '<h4>계절 테마</h4>' + COURSES.map((c, k) => c.t === 'season' ? crCard(c, k) : '').join('');
+const crBtns = [...$('crlist').querySelectorAll('.crs')];
+
+let tour = null, routeC = null, route = [], detailK = -1;
+const RP = new THREE.Vector3(), svgPath = [...$('route').children];
+function setRoute(c) {
+  routeC = c; route = [];
+  $('route').toggleAttribute('hidden', !c);
+  pinEls.forEach((p, i) => { const k = c ? c.i.indexOf(i) : -1; p.classList.toggle('tour', k >= 0); p.classList.toggle('dim', !!c && k < 0); p.firstChild.textContent = k >= 0 ? k + 1 : ''; });
+  if (!c) return;
+  for (let k = 1; k < c.i.length; k++) {
+    const a = L[c.i[k - 1]], b = L[c.i[k]], len = Math.hypot(b.x - a.x, b.y - a.y), N = Math.max(10, Math.min(48, Math.ceil(len / 40)));
+    const ya = (hAt(a.x, a.y) + 8) * VE, yb = (hAt(b.x, b.y) + 8) * VE;
+    // one smooth arc per leg, raised just enough to clear the hills under it
+    let arc = Math.min(260, len * 0.14);
+    for (let j = 1; j < N; j++) {
+      const t = j / N, need = (hAt(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t) + 20) * VE - (ya + (yb - ya) * t);
+      if (need > 0) arc = Math.max(arc, need / Math.max(0.3, Math.sin(Math.PI * t)));
+    }
+    for (let j = 0; j <= N; j++) {
+      const t = j / N, x = a.x + (b.x - a.x) * t, y = a.y + (b.y - a.y) * t;
+      route.push([new THREE.Vector3(x, ya + (yb - ya) * t + Math.sin(Math.PI * t) * arc, -y), k - 1, j === 0]);
+    }
+  }
+}
+function drawRoute(w, h) {
+  if (!routeC) return;
+  const done = tour ? tour.k : 0;
+  let dA = '', dB = '', penA = false, penB = false;
+  for (const [v, leg, first] of route) {
+    RP.copy(v).project(camera);
+    const ok = RP.z < 1 && Math.abs(RP.x) < 4 && Math.abs(RP.y) < 4;
+    const sx = ((RP.x + 1) / 2 * w).toFixed(1), sy = ((1 - RP.y) / 2 * h).toFixed(1), isDone = leg < done;
+    if (first) { penA = penB = false; }
+    if (!ok) { penA = penB = false; continue; }
+    if (isDone) { dA += (penA ? 'L' : 'M') + sx + ' ' + sy; penA = true; }
+    else { dB += (penB ? 'L' : 'M') + sx + ' ' + sy; penB = true; }
+  }
+  svgPath[0].setAttribute('d', dA + dB); svgPath[1].setAttribute('d', dA); svgPath[2].setAttribute('d', dB);
+}
+function openCourses() {
+  if (tour) endTour();
+  go(-1);
+  $('card').hidden = true; $('courses').hidden = false; $('tourbtn').setAttribute('aria-expanded', 'true');
+  showList();
+  updateOffset();
+  crBtns[0].focus({preventScroll: true});
+}
+function closeCourses() {
+  if ($('courses').hidden) return;
+  $('courses').hidden = true; $('card').hidden = false; $('tourbtn').setAttribute('aria-expanded', 'false');
+  if (!tour) setRoute(null);
+  updateOffset();
+}
+function showList() {
+  detailK = -1; $('crdetail').hidden = true; $('crmain').hidden = false;
+  previewCourse(0);
+}
+function previewCourse(k) { crBtns.forEach(b => b.setAttribute('aria-current', +b.dataset.c === k)); setRoute(COURSES[k]); }
+function showDetail(k) {
+  const c = COURSES[k];
+  detailK = k; previewCourse(k);
+  if (c.se) setSeason(c.se);
+  const row = ([tm, id, txt]) => `<li><b>${tm}</b><span>${esc(txt)}</span></li>`;
+  $('crdetail').innerHTML =
+    `<button type="button" class="back" id="crback">← 코스 목록</button>` +
+    `<h3>${c.n}</h3><em class="vd ${c.v[0]}">${c.v[1]}</em>` +
+    `<p class="sum">${esc(c.d)}. ${c.i.length}곳 · ${c.walk}${c.when ? `<br>추천 시기: ${esc(c.when)}` : ''}</p>` +
+    `<h4>${c.v[0] === 'no' ? '나눠서 다니는 방법' : '하루 일정 예시'}</h4><ol class="plan">${c.plan.map(row).join('')}</ol>` +
+    (c.tips.length ? `<h4>알아 둘 점</h4><ul class="tips">${c.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '') +
+    (c.bk.length || (c.ev && c.ev.length) ? `<h4>예약 · 안내 링크</h4><div class="bk">${linkBtns([...(c.ev || []), ...c.bk])}</div>` : '') +
+    `<p class="note">시간과 요금은 2026년 12월에 찾은 안내를 바탕으로 한 예시입니다. 방문 전에 각 공식 페이지에서 다시 확인하세요.</p>` +
+    `<button type="button" class="go" id="crstart">이 코스로 화면 투어 시작 (약 ${c.min}분)</button>`;
+  $('crmain').hidden = true; $('crdetail').hidden = false;
+  $('courses').scrollTop = 0;
+  $('crback').addEventListener('click', () => { showList(); crBtns.find(b => +b.dataset.c === k).focus({preventScroll: true}); });
+  $('crstart').addEventListener('click', () => startTour(k));
+  updateOffset();
+  $('crback').focus({preventScroll: true});
+}
+function startTour(k) {
+  const c = COURSES[k];
+  closeCourses();
+  setRoute(c);
+  tour = {c, k: -1, t: 0, dw: 9000, paused: false, done: false};
+  $('tbar').hidden = false; $('tourbtn').hidden = true;
+  $('tname').textContent = c.n;
+  go(c.i[0]);
+}
+function endTour() {
+  if (!tour) return;
+  tour = null; controls.autoRotate = false;
+  nightAttr(userNight);
+  $('tbar').hidden = true; $('tourbtn').hidden = false;
+  setRoute(null);
+  updateOffset();
+}
+function pauseTour() { if (tour && !tour.paused && !tour.done) { tour.paused = true; tourUI(); } }
+function togglePause() {
+  if (!tour) return;
+  if (tour.done) { go(tour.c.i[0]); return; }
+  tour.paused = !tour.paused;
+  if (!tour.paused && camera.position.distanceTo(controls.target) > 3200) go(tour.c.i[tour.k]);
+  tourUI();
+}
+window.pauseTour = pauseTour;
+function tourUI() {
+  if (!tour) return;
+  const c = tour.c, k = tour.k, nx = c.i[k + 1];
+  const pr = c.plan.find(p => p[1] === L[c.i[k]].id);
+  $('tstep').textContent = `${k + 1} / ${c.i.length}${pr && c.v[0] !== 'no' ? ' · 일정 ' + pr[0] : ''}`;
+  $('tpause').textContent = tour.done ? '처음부터 다시' : tour.paused ? '계속' : '일시정지';
+  $('tnext').textContent = tour.done ? '코스를 모두 둘러봤습니다' : nx != null ? `다음: ${L[nx].n}` : '마지막 명소';
+  $('next').textContent = nx != null ? '다음 명소' : '마지막 명소';
+  $('next').disabled = nx == null; $('prev').disabled = k <= 0;
+}
+function tourTick(dt) {
+  dt = Math.min(dt, 0.5);
+  controls.autoRotate = !!tour && !tour.paused && !tour.done && !anim && !reduce;
+  if (!tour) return;
+  if (!tour.paused && !tour.done && !anim) {
+    tour.t += dt * 1000;
+    if (tour.t >= tour.dw) {
+      if (tour.k + 1 < tour.c.i.length) go(tour.c.i[tour.k + 1]);
+      else { tour.done = true; tour.t = tour.dw; tourUI(); }
+    }
+  }
+  $('tprog').style.width = (100 * Math.min(1, tour.t / tour.dw)).toFixed(1) + '%';
+}
+controls.autoRotateSpeed = -0.55;
+$('tourbtn').addEventListener('click', openCourses);
+$('crclose').addEventListener('click', closeCourses);
+$('crlist').addEventListener('click', e => { const b = e.target.closest('.crs'); if (b) showDetail(+b.dataset.c); });
+$('crlist').addEventListener('pointerover', e => { const b = e.target.closest('.crs'); if (b) previewCourse(+b.dataset.c); });
+$('crlist').addEventListener('focusin', e => { const b = e.target.closest('.crs'); if (b) previewCourse(+b.dataset.c); });
+$('tpause').addEventListener('click', togglePause);
+$('tend').addEventListener('click', () => { const i = cur; endTour(); show(i); });
+const pinEls = [...pins.children], listEls = L.map((_, i) => list.querySelector(`button[data-i="${i}"]`));
+const pin3 = L.map(() => new THREE.Vector3());
+// subway stations: labels on the map, a card per station, nearest station on every landmark card
+const LCOL = {'2': '#81BF48', D: '#003DA5'}, LNAME = {'2': '부산 도시철도 2호선', D: '동해선 광역전철'}, LSHORT = {'2': '2호선', D: '동해선'};
+const fmtD = d => d < 1000 ? `${Math.max(50, Math.round(d / 50) * 50)}m` : `${(d / 1000).toFixed(1)}km`;
+const stEls = MET.st.map((s, k) => {
+  const b = document.createElement('button');
+  b.type = 'button'; b.className = 'stn'; b.dataset.st = k; b.style.setProperty('--lc', LCOL[s[1]]); b.setAttribute('aria-current', 'false');
+  b.setAttribute('aria-label', `${s[0]}역 (${LNAME[s[1]]})`);
+  b.innerHTML = `<i>${s[1] === '2' ? '2' : '동해'}</i><span>${s[0]}역</span>`;
+  pins.appendChild(b); return b;
+});
+const st3 = MET.st.map(() => new THREE.Vector3());
+let metroOn = true, curSt = -1;
+function nearestSt(x, y) { let best = null, bd = 1e9; MET.st.forEach(s => { const d = Math.hypot(s[2] - x, s[3] - y); if (d < bd) { bd = d; best = s; } }); return [best, bd]; }
+function showStation(k, instant) {
+  const s = MET.st[k];
+  if (tour) endTour();
+  cur = -1; curSt = k;
+  pinEls.forEach(p => p.setAttribute('aria-current', false)); listEls.forEach(b => b.setAttribute('aria-current', false));
+  stEls.forEach((e, j) => e.setAttribute('aria-current', j === k));
+  const nEx = MET.ex.filter(e => e[2] === k).length, twin = MET.st.find(t => t !== s && t[0] === s[0]);
+  const near = L.map((l, i) => [i, Math.hypot(l.x - s[2], l.y - s[3])]).filter(q => q[1] < 1400).sort((a, b) => a[1] - b[1]).slice(0, 4);
+  $('photo').toggleAttribute('hidden', true);
+  $('cn').textContent = s[0] + '역';
+  $('ce').textContent = LNAME[s[1]] + (s[4] ? ' · ' + s[4] : '');
+  $('ct').textContent = (s[1] === '2'
+    ? `땅속을 달리는 부산 지하철 2호선 역입니다. 지도 위 연두색 띠가 땅속 노선이고, 길가의 작은 유리 지붕이 출입구입니다.`
+    : `부전에서 울산 태화강까지 이어지는 동해선 광역전철 역입니다. 파란 띠가 동해선 노선이고, 긴 흰 지붕이 승강장입니다.`) + (twin ? ` ${twin[0]}역(${LSHORT[twin[1]]})과 환승됩니다.` : '');
+  $('facts').innerHTML = [LSHORT[s[1]], nEx ? `출입구 ${nEx}곳 표시` : '', twin ? `${LSHORT[twin[1]]} 환승` : ''].filter(Boolean).map(f => `<li>${f}</li>`).join('');
+  $('info').innerHTML = (near.length ? `<p class="hr">가까운 명소 (직선거리)</p><div class="bk">${near.map(([i, d]) => `<button type="button" data-go="${i}">${esc(L[i].p)} · ${fmtD(d)}</button>`).join('')}</div>` : '<p class="hr">1.4km 안에 명소가 없습니다.</p>')
+    + `<p class="hr">첫차·막차 시각은 운영사 안내를 확인하세요.</p><div class="bk">${s[1] === '2' ? '<a href="https://www.humetro.busan.kr" target="_blank" rel="noopener">부산교통공사 ↗</a>' : '<a href="https://www.letskorail.com" target="_blank" rel="noopener">코레일 ↗</a>'}</div>`;
+  $('next').textContent = '명소 둘러보기';
+  $('prev').disabled = $('next').disabled = false;
+  tourUI();
+  updateOffset();
+  fly(viewFor({id: 'stn', x: s[2], y: s[3], az: 25, el: 42, d: 620}), instant);
+}
+pins.addEventListener('click', e => { const b = e.target.closest('button[data-st]'); if (b) { closeCourses(); const id = 'stn-' + b.dataset.st; if (location.hash.slice(1) !== id) location.hash = id; else showStation(+b.dataset.st); } });
+$('info').addEventListener('click', e => { const b = e.target.closest('button[data-go]'); if (b) go(+b.dataset.go); });
+$('metro').addEventListener('click', () => { metroOn = !metroOn; $('metro').setAttribute('aria-pressed', metroOn); $('metroL').toggleAttribute('hidden', !metroOn); });
+// subway lines drawn as a map overlay with a constant on-screen width: dashed where the track runs underground
+let MLP = [];
+const railH = (x, y) => { let hh = 0; for (const r of D.rails) if (r.k === 'rail') for (let i = 0; i < r.p.length; i += 2) if ((r.p[i] - x) ** 2 + (r.p[i + 1] - y) ** 2 < 1600) hh = Math.max(hh, r.h); return hh; };
+const mPath = [...$('metroL').children], MV = new THREE.Vector3();
+function drawMetro(w, h) {
+  if (!metroOn) return;
+  const d = {'2': '', Dt: '', Ds: ''};
+  for (const ln of MLP) {
+    let pen = false, s = '';
+    for (const v of ln.P) {
+      MV.copy(v).project(camera);
+      if (MV.z > 1 || Math.abs(MV.x) > 3 || Math.abs(MV.y) > 3) { pen = false; continue; }
+      s += (pen ? 'L' : 'M') + ((MV.x + 1) / 2 * w).toFixed(1) + ' ' + ((1 - MV.y) / 2 * h).toFixed(1); pen = true;
+    }
+    d[ln.c] += s;
+  }
+  mPath[0].setAttribute('d', d['2'] + d.Dt + d.Ds); mPath[1].setAttribute('d', d['2']); mPath[2].setAttribute('d', d.Dt); mPath[3].setAttribute('d', d.Ds);
+}
+
+function updateOffset() {
+  const w = innerWidth, h = innerHeight, lr = list.getBoundingClientRect(), cr = ($('courses').hidden ? $('card') : $('courses')).getBoundingClientRect();
+  cov = w > 760 ? {r: w - lr.left, b: Math.round(Math.min(h - cr.top, h * 0.4) * 0.6)} : {r: 0, b: Math.min(Math.max(0, h - cr.top), h * 0.5)};
+  camera.setViewOffset(w + cov.r, h + cov.b, cov.r, cov.b, w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+const PH = {"beach": ["photos/beach.jpg", "StephNurnberg", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/", "https://commons.wikimedia.org/wiki/File:Haeundae_Beach_in_Busan.jpg", "해운대해수욕장 백사장과 파라솔"], "dongbaek": ["photos/dongbaek.jpg", "Mobius6", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Nurimaru_APEC_House_20200522_002.jpg", "동백섬 해안과 누리마루 APEC하우스"], "bay101": ["photos/bay101.jpg", "Lin Xiangru", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:The_Bay_101_sign_and_illuminated_sailboat_in_Busan.jpg", "더베이101 간판과 마린시티 야경"], "marine-city": ["photos/marine-city.jpg", "Brit in Seoul", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Marine_City,_Busan.jpg", "수영만 건너편 마린시티와 광안대교"], "lct": ["photos/lct.jpg", "A Fun Couple", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/", "https://commons.wikimedia.org/wiki/File:Haeundae_Beach_and_Haeundae_LCT_The_Sharp.jpg", "해운대 백사장에서 본 엘시티"], "blueline": ["photos/blueline.jpg", "VN.NguyenDucDuy", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Sky_Capsule_train_at_Haeundae_Blueline_Park,_Busan.jpg", "미포 해안을 달리는 스카이캡슐"], "dalmaji": ["photos/dalmaji.jpg", "StephNurnberg", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/", "https://commons.wikimedia.org/wiki/File:View_of_Dalmaji_Hill.jpg", "달맞이 언덕에서 본 해운대 해안"], "cheongsapo": ["photos/cheongsapo.jpg", "Andrewssi2", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/", "https://commons.wikimedia.org/wiki/File:Cheongsapo.jpg", "청사포 항구와 빨간 등대"], "aquarium": ["photos/aquarium.jpg", "Ryan Bodenstein", "CC BY 2.0", "https://creativecommons.org/licenses/by/2.0/", "https://commons.wikimedia.org/wiki/File:Sea_Life_Busan_Aquarium_05.jpg", "씨라이프 부산아쿠아리움 수조"], "gunam": ["photos/gunam.jpg", "Pranay chakraborty 2004", "CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/", "https://commons.wikimedia.org/wiki/File:Crowds_at_the_crosswalk_on_Gunam-ro_Culture_Square,_Haeundae,_at_twilight.jpg", "저녁 무렵 구남로 문화광장 횡단보도"], "market": ["photos/market.jpg", "HappyMidnight", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/", "https://commons.wikimedia.org/wiki/File:Haeundae_market_(%ED%95%B4%EC%9A%B4%EB%8C%80%EC%8B%9C%EC%9E%A5).JPG", "해운대전통시장 골목"], "onsen": ["photos/onsen.jpg", "Abasaa", "Public domain", "", "https://commons.wikimedia.org/wiki/File:Haeundae_Spa_Center.JPG", "해운대 온천센터 건물"], "haeridan": ["photos/haeridan.jpg", "T21235t", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Duplit-haeridangil-cafe.jpg", "해리단길 골목의 카페"], "bexco": ["photos/bexco.jpg", "Michiel1972", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/", "https://commons.wikimedia.org/wiki/File:Busan_BEXCO.jpg", "벡스코 전시장"], "shinsegae": ["photos/shinsegae.jpg", "Modamoda", "CC BY-SA 3.0", "https://creativecommons.org/licenses/by-sa/3.0/", "https://commons.wikimedia.org/wiki/File:Shinsegye_Dept_store_Centum_city.JPG", "신세계 센텀시티 입구"], "cinema": ["photos/cinema.jpg", "399scout", "CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/", "https://commons.wikimedia.org/wiki/File:Busan_Cinema_Center.jpg", "영화의전당 빅루프 야경"]};
+const OV = {n: '해운대 한눈에 보기', e: 'Haeundae, Busan', t: '바다 쪽 청사포에서 내륙의 센텀시티와 장산까지, 해안선과 4,600여 동의 건물을 실제 위치에 놓았습니다. 가까이 확대하면 OpenStreetMap에 등록된 실제 상호 간판과 아파트 동 번호가 보입니다. 위쪽 계절 버튼으로 풍경을 바꾸고, 투어 코스에서 하루 일정과 예약 링크를 볼 수 있습니다.', f: ['명소 25곳', '투어 코스 9개', '높이 1.5배 과장']};
+function show(i, instant) {
+  cur = i; curSt = -1; stEls.forEach(e => e.setAttribute('aria-current', false));
+  const tk = tour ? tour.c.i.indexOf(i) : -1;
+  if (tour && tk < 0) endTour();
+  else if (tour) { tour.k = tk; tour.t = 0; tour.dw = dwell(L[i]); tour.done = false; tourNight(tour.c, L[i].id); }
+  const l = i < 0 ? OV : L[i];
+  pinEls.forEach((p, k) => p.setAttribute('aria-current', k === i));
+  listEls.forEach((b, k) => b.setAttribute('aria-current', k === i));
+  $('cn').textContent = l.n; $('ce').textContent = l.e; $('ct').textContent = l.t;
+  $('facts').innerHTML = l.f.map(f => `<li>${f}</li>`).join('');
+  const [ns, nd] = i >= 0 ? nearestSt(l.x, l.y) : [null, 0];
+  $('info').innerHTML = (ns ? `<p class="hr">가까운 역: ${ns[0]}역(${LSHORT[ns[1]]}) · 직선 ${fmtD(nd)}${nd > 1500 ? ' — 버스·해변열차가 편해요' : ''}</p>` : '') + (l.h ? `<p class="hr">${esc(l.h)}</p>` : '') + (l.bk && l.bk.length ? `<div class="bk">${linkBtns(l.bk)}</div>` : '');
+  const ph = i >= 0 && PH[l.id];
+  $('photo').toggleAttribute('hidden', !ph);
+  if (ph) {
+    $('phimg').onerror = () => $('photo').toggleAttribute('hidden', true);
+    $('phimg').src = ph[0]; $('phimg').alt = ph[5];
+    $('phcap').innerHTML = `사진: ${esc(ph[1])} · ${ph[3] ? `<a href="${ph[3]}" target="_blank" rel="noopener">${ph[2]}</a>` : '퍼블릭 도메인'} · <a href="${ph[4]}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
+  }
+  $('next').textContent = i < 0 ? '명소 둘러보기' : '다음 명소';
+  $('prev').disabled = $('next').disabled = false;
+  tourUI();
+  updateOffset();
+  if (i < 0) { fly(overview(), instant); return; }
+  const lb = listEls[i]; list.scrollTo({left: lb.offsetLeft - 12, top: lb.offsetTop - 60, behavior: reduce ? 'auto' : 'smooth'});
+  fly(viewFor(L[i]), instant, tour ? 2600 : 0);
+}
+const go = i => { const id = i < 0 ? '' : L[i].id; if (location.hash.slice(1) !== id) location.hash = id; else show(i); };
+const fromHash = instant => { const hs = location.hash.slice(1); if (/^stn-\d+$/.test(hs) && MET.st[+hs.slice(4)]) { showStation(+hs.slice(4), instant); return; } const i = L.findIndex(l => l.id === location.hash.slice(1)); show(i, instant); };
+addEventListener('hashchange', () => fromHash(false));
+list.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) { closeCourses(); go(+b.dataset.i); } });
+pins.addEventListener('click', e => { const b = e.target.closest('button[data-i]'); if (b) { closeCourses(); go(+b.dataset.i); } });
+const step = d => { if (tour) { const k = tour.k + d; if (k >= 0 && k < tour.c.i.length) go(tour.c.i[k]); return; } go(d > 0 ? (cur + 1) % L.length : (cur <= 0 ? L.length - 1 : cur - 1)); };
+$('next').addEventListener('click', () => step(1));
+$('prev').addEventListener('click', () => step(-1));
+$('home').addEventListener('click', () => go(-1));
+const zoom = f => { anim = null; pauseTour(); const t = controls.target, off = camera.position.clone().sub(t); const d = Math.min(controls.maxDistance, Math.max(controls.minDistance, off.length() * f)); camera.position.copy(t).add(off.setLength(d)); controls.update(); };
+$('zin').addEventListener('click', () => zoom(0.7));
+$('zout').addEventListener('click', () => zoom(1.4));
+addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input,textarea')) return;
+  if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'Escape') { if (!$('crdetail').hidden && !$('courses').hidden) showList(); else if (!$('courses').hidden) closeCourses(); else go(-1); }
+  else if (e.key === ' ' && tour && e.target === document.body) { e.preventDefault(); togglePause(); }
+});
+
+function resize() { renderer.setSize(innerWidth, innerHeight, false); updateOffset(); }
+addEventListener('resize', resize);
+
+let last = performance.now(), lastMove = 0, moved = true, lastDist = 0;
+const lastCam = new THREE.Vector3(), lastTgt = new THREE.Vector3();
+const pv = new THREE.Vector3(), rects = [];
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (anim) {
+    const k = Math.min(1, (now - anim.t0) / anim.ms), e = ease(k);
+    camera.position.lerpVectors(anim.c0, anim.c1, e); camera.position.y += Math.sin(Math.PI * e) * anim.lift;
+    controls.target.lerpVectors(anim.t0v, anim.t1, e);
+    if (k >= 1) anim = null;
+  }
+  tourTick(dt);
+  controls.update();
+  const orb = controls.autoRotate, dc = camera.position.distanceTo(controls.target);
+  if (controls.target.distanceToSquared(lastTgt) > 0.01 || Math.abs(dc - lastDist) > 0.1 || (!orb && camera.position.distanceToSquared(lastCam) > 0.01)) { lastMove = now; moved = true; lastTgt.copy(controls.target); lastDist = dc; }
+  lastCam.copy(camera.position);
+  if (moved && !anim && now - lastMove > 250) { moved = false; refineView(orb); }
+  if (lod) { const dcam = camera.position.distanceTo(controls.target); lod.s.visible = dcam < 1800; lod.b.visible = dcam < 3800; }
+  if (!reduce) placeMovers(dt);
+  renderer.render(scene, camera);
+  const w = innerWidth, h = innerHeight;
+  rects.length = 0;
+  drawMetro(w, h);
+  drawRoute(w, h);
+  const order = L.map((_, i) => i).sort((a, b) => (b === cur) - (a === cur) || (routeC ? (routeC.i.includes(b)) - (routeC.i.includes(a)) : 0));
+  for (const i of order) {
+    const v = pv.copy(pin3[i]).project(camera), el = pinEls[i];
+    if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) { el.style.visibility = 'hidden'; continue; }
+    const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
+    el.style.visibility = 'visible';
+    el.style.transform = `translate(${sx - 15}px,${sy - 17}px)`;
+    const r = [sx, sy - 13, sx + 34 + L[i].p.length * 14, sy + 13];
+    const hit = rects.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+    el.classList.toggle('nolab', hit && i !== cur);
+    if (!hit || i === cur) rects.push(r);
+  }
+  for (let k = 0; k < stEls.length; k++) {
+    const el = stEls[k];
+    if (!metroOn) { el.style.visibility = 'hidden'; continue; }
+    const v = pv.copy(st3[k]).project(camera);
+    if (v.z > 1 || v.x < -1.1 || v.x > 1.1 || v.y < -1.1 || v.y > 1.1) { el.style.visibility = 'hidden'; continue; }
+    const sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h;
+    el.style.visibility = 'visible'; el.style.transform = `translate(${sx - 14}px,${sy - 14}px)`;
+    const r = [sx - 12, sy - 11, sx + 34 + MET.st[k][0].length * 13, sy + 11];
+    const hit = rects.some(q => r[0] < q[2] && r[2] > q[0] && r[1] < q[3] && r[3] > q[1]);
+    el.classList.toggle('nolab', hit && k !== curSt); if (!hit || k === curSt) rects.push(r);
+  }
+  requestAnimationFrame(loop);
+}
+
+(async () => {
+  try {
+    resize();
+    await build();
+    L.forEach((l, i) => pin3[i].set(l.x, (hAt(l.x, l.y) + l.py) * VE, -l.y));
+    MET.st.forEach((s, k) => st3[k].set(s[2], hAt(s[2], s[3]) * VE + 14, -s[3]));
+    MLP = MET.ln.map(([k, t, a]) => { const xy = smoothLine(pts(a), 10) || [], rh = smoothArr(xy.map(([x, y]) => k === '2' || t ? 0 : railH(x, y)), 3); return {c: k === '2' ? '2' : t ? 'Dt' : 'Ds', P: xy.map(([x, y], i) => new THREE.Vector3(x, (hAt(x, y) + rh[i]) * VE + 2, -y))}; });
+    placeMovers(0);
+    setShadow(null);
+    applyTheme();
+    setSeason(season);
+    renderer.shadowMap.needsUpdate = true;
+    fromHash(true);
+    $('load').remove();
+    requestAnimationFrame(loop);
+  } catch (err) {
+    status('모형을 만들지 못했습니다: ' + err.message);
+    console.error(err);
+  }
+})();
+}
+}
+</script>
+</body>
+</html>
