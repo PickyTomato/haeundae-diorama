@@ -41,6 +41,11 @@ h1{font:400 clamp(34px,5vw,52px)/1.05 "Do Hyeon","Noto Sans KR",sans-serif;margi
 #list button{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 10px;border:0;border-radius:12px;background:none;text-align:start;font-size:15px}
 #list button:hover{background:color-mix(in srgb,var(--sea) 10%,transparent)}
 #list button[aria-current=true]{background:var(--sea);color:#fff}
+#list h2 .gh{min-height:36px;padding:2px 8px 2px 0;gap:6px;font:inherit;border-radius:8px}
+#list h2 .gh small{font:500 13px/1 "Noto Sans KR",sans-serif;color:var(--mute)}
+#list h2 .gh .chev{width:8px;height:8px;margin:0 4px 4px 2px;border:solid var(--mute);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}
+#list h2 .gh[aria-expanded=false] .chev{transform:rotate(-45deg);margin-bottom:0}
+@media (prefers-reduced-motion:reduce){#list h2 .gh .chev{transition:none}}
 #list i{flex:none;width:12px;height:12px;border-radius:50%;background:var(--g,var(--acc));box-shadow:0 0 0 3px color-mix(in srgb,var(--g,var(--acc)) 30%,transparent)}
 #list button[aria-current=true] i{background:#fff}
 #card,#courses{position:fixed;left:16px;bottom:44px;width:min(420px,calc(100% - 300px));background:var(--panel);border-radius:18px;padding:18px 20px 16px;box-shadow:0 10px 40px #0003}
@@ -1935,8 +1940,16 @@ const list = $('list'), pins = $('pins');
 const GR = [['c', '바닷가', '#ff5a36'], ['d', '해운대 도심', '#d6337f'], ['m', '센텀 · 수영만', '#6a55e0'], ['i', '좌동 · 장산', '#2f9a52']];
 const gcol = g => GR.find(r => r[0] === g)[2];
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'})[c]);
-const item = (l, i) => `<button type="button" data-i="${i}" style="--g:${gcol(l.g)}" aria-current="false"><i></i>${l.n}</button>`;
-list.innerHTML = GR.map(([g, name, c]) => `<h2 style="--g:${c}">${name}</h2>` + L.map((l, i) => l.g === g ? item(l, i) : '').join('')).join('');
+const item = (l, i) => `<button type="button" data-i="${i}" data-g="${l.g}" style="--g:${gcol(l.g)}" aria-current="false"><i></i>${l.n}</button>`;
+list.innerHTML = GR.map(([g, name, c]) => `<h2 style="--g:${c}"><button type="button" class="gh" data-gh="${g}" aria-expanded="true">${name}<small>${L.filter(l => l.g === g).length}</small><span class="chev" aria-hidden="true"></span></button></h2>` + L.map((l, i) => l.g === g ? item(l, i) : '').join('')).join('');
+// area headings fold their landmarks away; folded areas are remembered between visits
+const groupOpen = (g, open) => {
+  list.querySelector(`.gh[data-gh="${g}"]`).setAttribute('aria-expanded', open);
+  list.querySelectorAll(`button[data-g="${g}"]`).forEach(b => { b.hidden = !open; });
+};
+const saveGroups = () => { try { localStorage.setItem('hd-groups', [...list.querySelectorAll('.gh[aria-expanded=false]')].map(b => b.dataset.gh).join('')); } catch (e) {} };
+list.addEventListener('click', e => { const h = e.target.closest('.gh'); if (h) { groupOpen(h.dataset.gh, h.getAttribute('aria-expanded') !== 'true'); saveGroups(); } });
+try { for (const g of localStorage.getItem('hd-groups') || '') if (GR.some(r => r[0] === g)) groupOpen(g, false); } catch (e) {}
 pins.innerHTML = L.map((l, i) => `<button type="button" class="pin" style="--g:${gcol(l.g)}" data-i="${i}" aria-current="false" aria-label="${l.n}"><i></i><span>${l.p}</span></button>`).join('');
 const linkBtns = bk => bk.map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)} ↗</a>`).join('');
 
@@ -2308,7 +2321,8 @@ function show(i, instant) {
   tourUI();
   updateOffset();
   if (i < 0) { fly(overview(), instant); return; }
-  const lb = listEls[i]; list.scrollTo({left: lb.offsetLeft - 12, top: lb.offsetTop - 60, behavior: reduce ? 'auto' : 'smooth'});
+  const lb = listEls[i]; if (lb.hidden) groupOpen(L[i].g, true);
+  list.scrollTo({left: lb.offsetLeft - 12, top: lb.offsetTop - 60, behavior: reduce ? 'auto' : 'smooth'});
   fly(viewFor(L[i]), instant, tour ? 2600 : 0);
 }
 const go = i => { const id = i < 0 ? '' : L[i].id; if (hashPath() !== id) setPlace(id); else show(i); };
