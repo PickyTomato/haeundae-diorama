@@ -326,10 +326,14 @@ const pip = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i
 
 /* ---------- renderer ---------- */
 const canvas = $('c');
+// LITE: phones and small touch tablets get a lighter model (resolution, shadows, trees, ground textures)
+const LITE = matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 900;
+// resolution: full when the view rests, lower while it moves (rotating, zooming, flying) so dragging stays smooth
+const PR_HI = Math.min(devicePixelRatio, LITE ? 1.5 : 2), PR_LO = Math.min(PR_HI, LITE ? 1 : 1.25);
 const renderer = new THREE.WebGLRenderer({canvas, antialias: true, alpha: true});
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(PR_HI);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = LITE ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap;
 renderer.shadowMap.autoUpdate = false;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(35, 1, 3, 60000);
@@ -343,7 +347,7 @@ const hemi = new THREE.HemisphereLight(0xe4f2ff, 0x9a8a74, 0.55);
 const sun = new THREE.DirectionalLight(0xfff1dc, 0.62);
 sun.position.set(3000, 4600, 2300);
 sun.castShadow = true;
-sun.shadow.mapSize.set(4096, 4096);
+sun.shadow.mapSize.setScalar(LITE ? 2048 : 4096);
 Object.assign(sun.shadow.camera, {left: -4700, right: 4700, top: 4300, bottom: -4300, near: 100, far: 16000});
 sun.shadow.bias = -0.0006;
 sun.shadow.normalBias = 1.2;
@@ -638,7 +642,7 @@ async function build() {
     for (const k of roadOrder) { const r = D.roads[k]; if (r[0] < 4 || !vis(roadBox[k])) continue; c.strokeStyle = r[0] >= 10 ? '#ffc879' : '#a7763d'; c.lineWidth = Math.max(1 / s, r[0] * 0.9); polyPath(c, r, 1, 1, false); c.stroke(); }
     c.setTransform(1, 0, 0, 1, 0, 0);
   }
-  const TW = Math.min(4096, renderer.capabilities.maxTextureSize), TH = Math.round(H * TW / W);
+  const TW = Math.min(LITE ? 2048 : 4096, renderer.capabilities.maxTextureSize), TH = Math.round(H * TW / W);
   const tc = mkCanvas(TW, TH);
   paint(tc.getContext('2d'), XMIN, YMIN, XMAX, YMAX, TW, TH, false);
   const tex = new THREE.CanvasTexture(tc);
@@ -647,7 +651,7 @@ async function build() {
   paintGlow(gc.getContext('2d'), XMIN, YMIN, XMAX, YMAX, TW >> 1, TH >> 1);
   const glow = new THREE.CanvasTexture(gc);
   // close-up layer: repainted from the vector data around the view whenever the camera settles
-  const DS = Math.min(2048, renderer.capabilities.maxTextureSize);
+  const DS = Math.min(LITE ? 1024 : 2048, renderer.capabilities.maxTextureSize);
   const dcv = mkCanvas(DS, DS), dctx = dcv.getContext('2d'), dgv = mkCanvas(DS >> 1, DS >> 1), dgctx = dgv.getContext('2d');
   const detTex = new THREE.CanvasTexture(dcv), detGlow = new THREE.CanvasTexture(dgv);
   detTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
@@ -1376,7 +1380,7 @@ async function build() {
     const o = (iy * MW + ix) * 4, w = vd[o], pk = vd[o + 1];
     if (w > 128 || (pk > 128 && rnd() < 0.3)) cand.push([XMIN + (ix + 0.5) * R, YMAX - (iy + 0.5) * R, w > 128]);
   }
-  const keep = Math.min(1, 40000 / cand.length), grow = Math.min(1.9, 1 / Math.sqrt(keep));
+  const keep = Math.min(1, (LITE ? 15000 : 40000) / cand.length), grow = Math.min(1.9, 1 / Math.sqrt(keep));
   // species: 0 black pine, 1 red pine, 2 oak, 3 cherry, 4 ginkgo, 5 zelkova, 6 camellia
   const [dlx, dly] = ll(35.1590, 129.1790), [dbx, dby] = ll(35.1524, 129.1514);
   const pickSp = (x, y, wood, h) => {
@@ -1462,8 +1466,8 @@ async function build() {
   };
   const tcol = SPD.map(d => new THREE.Color(d ? d.tc : '#5a4636'));
   const trunkM = mkInst(trunkG, parts.trunk, false, p => tcol[T[p[6]].sp]);
-  const crownM = mkInst(crownG, parts.crown, true, () => new THREE.Color('#5b8f4b'));
-  const coneM = mkInst(coneG, parts.cone, true, (p, k) => new THREE.Color(['#3f6f3f', '#4a7a46', '#355f38'][k % 3]));
+  const crownM = mkInst(crownG, parts.crown, !LITE, () => new THREE.Color('#5b8f4b'));
+  const coneM = mkInst(coneG, parts.cone, !LITE, (p, k) => new THREE.Color(['#3f6f3f', '#4a7a46', '#355f38'][k % 3]));
   const brM = mkInst(brG, parts.br, false, () => new THREE.Color('#6a5849'));
   const flM = mkInst(flG, parts.fl, false, () => new THREE.Color('#d8203a'));
 
@@ -2472,6 +2476,9 @@ function loop(now) {
   if (controls.target.distanceToSquared(lastTgt) > 0.01 || Math.abs(dc - lastDist) > 0.1 || (!orb && camera.position.distanceToSquared(lastCam) > 0.01)) { lastMove = now; moved = true; lastTgt.copy(controls.target); lastDist = dc; }
   lastCam.copy(camera.position);
   if (moved && !anim && now - lastMove > 250) { moved = false; refineView(orb); }
+  // lower resolution while the view moves, full resolution once it has rested for a moment
+  const pr = anim || northAnim || now - lastMove < 300 ? PR_LO : PR_HI;
+  if (pr !== renderer.getPixelRatio()) renderer.setPixelRatio(pr);
   if (lod) { const dcam = camera.position.distanceTo(controls.target); lod.s.visible = dcam < 1800; lod.b.visible = dcam < 3800; }
   if (!reduce) placeMovers(dt);
   renderer.render(scene, camera);
